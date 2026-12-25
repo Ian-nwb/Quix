@@ -12,7 +12,7 @@ export function chipStates(b: Board, s: Save, next: string | undefined): MapChip
 }
 const WORD = { on: 'on', due: 'needs a refresh', now: 'next', off: 'off' };
 
-export function BoardMap({ board, next, night, awake, onOpen }: { board: Board; next?: string; night: boolean; awake: boolean; onOpen: (id: string) => void }) {
+export function BoardMap({ board, next, night, awake, onOpen, onSwipe }: { board: Board; next?: string; night: boolean; awake: boolean; onOpen: (id: string) => void; onSwipe: (d: number) => void }) {
   const save = useSave();
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -20,6 +20,8 @@ export function BoardMap({ board, next, night, awake, onOpen }: { board: Board; 
   const labels = useRef<(HTMLButtonElement | null)[]>([]);
   const [flat, setFlat] = useState(false);
   const shown = useRef('');
+  const swipe = useRef(onSwipe);
+  swipe.current = onSwipe;
   const chips = useMemo(() => chipStates(board, save, next), [board, save, next]);
   const focus = Math.max(0, chips.findIndex((c) => c.state === 'now' || c.state === 'due'));
 
@@ -49,7 +51,7 @@ export function BoardMap({ board, next, night, awake, onOpen }: { board: Board; 
     let gone = false;
     void document.fonts.load("700 40px 'Recursive Variable'").finally(() => {
       if (gone) return;
-      three.current?.show(chips, board.title, board.mask[night ? 1 : 0], focus, shown.current !== board.id);
+      three.current?.show(chips, board.title, board.mask[night ? 1 : 0], night, focus, shown.current !== board.id);
       shown.current = board.id;
     });
     return () => void (gone = true);
@@ -59,20 +61,22 @@ export function BoardMap({ board, next, night, awake, onOpen }: { board: Board; 
   useEffect(() => {
     const el = box.current;
     if (!el || flat) return;
-    let y = 0;
+    let [y, x0, y0] = [0, 0, 0];
     let moved = 0;
     let down = false;
-    const start = (e: PointerEvent) => ((y = e.clientY), (moved = 0), (down = true));
+    const start = (e: PointerEvent) => (([y, x0, y0] = [e.clientY, e.clientX, e.clientY]), (moved = 0), (down = true));
     const move = (e: PointerEvent) => {
       if (!down) return;
       const d = e.clientY - y;
       y = e.clientY;
-      moved += Math.abs(d);
+      moved = Math.max(moved, Math.hypot(e.clientX - x0, e.clientY - y0));
       if (moved > 6 && !el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId);
       if (moved > 6) three.current?.drag(d);
     };
-    const end = () => {
-      if (down && moved > 6) three.current?.fling();
+    const end = (e: PointerEvent) => {
+      const dx = e.clientX - x0;
+      if (down && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(e.clientY - y0) * 1.6) swipe.current(dx < 0 ? 1 : -1);
+      else if (down && moved > 6) three.current?.fling();
       down = false;
     };
     // A drag that ends on a label is no tap.

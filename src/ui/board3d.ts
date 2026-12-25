@@ -1,5 +1,6 @@
 /** The circuit board that you walk along. Everything that you have learned has power. */
 import {
+  AdditiveBlending,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -16,7 +17,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
@@ -35,9 +36,11 @@ export interface MapChip {
   /** on: learned, due: has to be refreshed, now: the next one, off: still to come */
   state: 'on' | 'due' | 'now' | 'off';
 }
-const GAP = 2.75;
-const SIDE = 1.75;
-const WIDE = 8.6;
+const GAP = 3.05;
+const SIDE = 1.72;
+const WIDE = 7.5;
+/** Where the camera stands when the upper edge of the board is just below the title. */
+const TOP = 2.75;
 
 export class Board3D {
   private renderer: WebGLRenderer;
@@ -50,7 +53,7 @@ export class Board3D {
   private speed = 0;
   private max = 0;
   private pulses: { mesh: InstancedMesh; paths: Vector3[][] } | null = null;
-  private leds: { mat: MeshStandardMaterial; state: MapChip['state'] }[] = [];
+  private leds: { mat: MeshStandardMaterial; glow?: MeshBasicMaterial; state: MapChip['state']; full: number }[] = [];
   private anchors: Vector3[] = [];
   private dead = false;
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61,9 +64,9 @@ export class Board3D {
   constructor(private canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
-    this.scene.add(new HemisphereLight('#ffffff', '#5a6f9c', 1.9));
-    const sun = new DirectionalLight('#fff3dd', 2.6);
+    this.renderer.shadowMap.type = PCFShadowMap;
+    this.scene.add(this.sky);
+    const sun = this.sun;
     sun.position.set(-5, 11, -3);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -71,15 +74,17 @@ export class Board3D {
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.03;
     this.scene.add(sun, sun.target, this.root);
-    this.sun = sun;
   }
-  private sun: DirectionalLight;
+  private sky = new HemisphereLight('#ffffff', '#5a6f9c', 1.9);
+  private sun = new DirectionalLight('#fff3dd', 2.4);
 
   static place(i: number): [number, number] {
     return [i % 2 ? SIDE : -SIDE, 2.1 + i * GAP];
   }
 
-  show(chips: MapChip[], title: string, mask: string, focus: number, fresh: boolean): void {
+  show(chips: MapChip[], title: string, mask: string, night: boolean, focus: number, fresh: boolean): void {
+    this.sky.intensity = night ? 1.25 : 1.9;
+    this.sun.intensity = night ? 1.5 : 2.4;
     this.root.traverse((o: Object3D) => {
       const m = o as Mesh;
       m.geometry?.dispose();
@@ -95,7 +100,7 @@ export class Board3D {
     const std = (color: Color | string, rough = 0.6, metal = 0) => new MeshStandardMaterial({ color, roughness: rough, metalness: metal });
 
     /* The board itself, with a pale core that shows at the edge */
-    const slab = new Mesh(new RoundedBoxGeometry(WIDE, 0.22, long, 3, 0.1), std(base, 0.42, 0.05));
+    const slab = new Mesh(new RoundedBoxGeometry(WIDE, 0.22, long, 3, 0.1), std(base, 0.72));
     slab.position.set(0, -0.11, long / 2);
     slab.receiveShadow = true;
     slab.castShadow = true;
@@ -107,16 +112,17 @@ export class Board3D {
     /* Copper: a bus of three lines from chip to chip */
     const paths: Vector3[][] = [];
     const gold = new MeshStandardMaterial({ color: '#f3c25e', roughness: 0.3, metalness: 0.65, emissive: '#a86c00', emissiveIntensity: 0.55, side: DoubleSide });
-    const cold = std(lift(0.075), 0.5, 0.05);
+    const cold = std(lift(night ? 0.1 : 0.085), 0.7);
     cold.side = DoubleSide;
     for (let i = 0; i < n - 1; i++) {
       const [x0, z0] = Board3D.place(i);
       const [x1, z1] = Board3D.place(i + 1);
       const on = chips[i]!.state === 'on' || chips[i]!.state === 'due';
-      for (const o of [-0.34, 0, 0.34]) {
+      for (const o of [-0.29, 0, 0.29]) {
         const s = Math.sign(x1 - x0);
-        const bend = (z1 - z0 - Math.abs(x1 - x0)) / 2;
-        const pts = [new Vector3(x0 + o, 0, z0), new Vector3(x0 + o, 0, z0 + bend - o * s * 0.42 + 0.35), new Vector3(x1 + o, 0, z1 - bend - o * s * 0.42 + 0.1), new Vector3(x1 + o, 0, z1)];
+        const mid = (z0 + z1) / 2 + 0.05 - o * s;
+        const c = 0.34;
+        const pts = [new Vector3(x0 + o, 0, z0), new Vector3(x0 + o, 0, mid - c), new Vector3(x0 + o + s * c, 0, mid), new Vector3(x1 + o - s * c, 0, mid), new Vector3(x1 + o, 0, mid + c), new Vector3(x1 + o, 0, z1)];
         this.root.add(new Mesh(ribbon(pts, 0.105), on ? gold : cold));
         if (on) paths.push(pts);
       }
@@ -126,7 +132,7 @@ export class Board3D {
     const rnd = () => ((s = (s * 48271) % 2147483647), s / 2147483647);
     for (let i = 0; i < n * 2; i++) {
       const left = rnd() < 0.5 ? -1 : 1;
-      const x = left * (3.35 + rnd() * 0.7);
+      const x = left * (3.2 + rnd() * 0.35);
       const z = rnd() * (long - 4) + 1;
       const w = 1 + rnd() * 2.5;
       this.root.add(new Mesh(ribbon([new Vector3(x, 0, z), new Vector3(x, 0, z + w), new Vector3(x - left * 0.35, 0, z + w + 0.35), new Vector3(x - left * 0.35, 0, z + w + 1)], 0.05), cold));
@@ -136,13 +142,13 @@ export class Board3D {
     const holes = new InstancedMesh(new CylinderGeometry(0.05, 0.05, 0.03, 12), std('#0c1020', 1), n * 6);
     const m4 = new Matrix4();
     for (let i = 0; i < n * 6; i++) {
-      const x = (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 1.1);
+      const x = (rnd() < 0.5 ? -1 : 1) * (2.95 + rnd() * 0.6);
       const z = 0.5 + rnd() * (long - 1);
       rims.setMatrixAt(i, m4.makeTranslation(x, 0.006, z));
       holes.setMatrixAt(i, m4.makeTranslation(x, 0.012, z));
     }
     this.root.add(rims, holes);
-    for (const [x, z] of [[-3.8, 0.5], [3.8, 0.5], [-3.8, long - 0.5], [3.8, long - 0.5]] as const) {
+    for (const [x, z] of [[-3.3, 0.45], [3.3, 0.45], [-3.3, long - 0.45], [3.3, long - 0.45]] as const) {
       const r = new Mesh(new CylinderGeometry(0.27, 0.27, 0.02, 28), std('#e6b450', 0.3, 0.7));
       r.position.set(x, 0.006, z);
       const h = new Mesh(new CylinderGeometry(0.16, 0.16, 0.03, 24), std('#0c1020', 1));
@@ -155,15 +161,15 @@ export class Board3D {
     caps.castShadow = true;
     for (let i = 0; i < n * 3; i++) {
       const [cx, cz] = Board3D.place(Math.floor(i / 3));
-      const x = cx + Math.sign(cx) * (1.45 + rnd() * 0.25);
-      const z = cz - 0.62 + (i % 3) * 0.55;
+      const x = cx + Math.sign(cx) * (1.32 + rnd() * 0.16);
+      const z = cz - 0.5 + (i % 3) * 0.48;
       caps.setMatrixAt(i, m4.makeTranslation(x, 0.09, z));
       ends.setMatrixAt(i, m4.makeTranslation(x, 0.075, z));
     }
     this.root.add(caps, ends);
 
     /* The chips */
-    const epoxy = std('#1d2029', 0.55);
+    const epoxy = std('#12141b', 0.5);
     const tin = std('#cfd5df', 0.3, 0.85);
     const lid = std('#b9c0cc', 0.32, 0.8);
     chips.forEach((c, i) => {
@@ -189,11 +195,19 @@ export class Board3D {
       mark.rotation.x = -Math.PI / 2;
       mark.position.y = c.boss ? 0.535 : 0.445;
       g.add(mark);
-      const color = { on: '#35d08a', due: '#ffb84d', now: '#ffd27a', off: '#39415a' }[c.state];
-      const mat = new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: c.state === 'off' ? 0 : 2.2, roughness: 0.4 });
+      const color = { on: '#2fe070', due: '#ff9a2e', now: '#ffc53d', off: '#39415a' }[c.state];
+      const mat = new MeshStandardMaterial({ color: c.state === 'off' ? color : '#000000', emissive: color, emissiveIntensity: c.state === 'off' ? 0 : 1, roughness: 0.4 });
       const led = new Mesh(new RoundedBoxGeometry(0.26, 0.16, 0.18, 2, 0.04), mat);
       led.position.set(-Math.sign(x) * (w / 2 + 0.32), 0.09, -d / 2 + 0.12);
-      this.leds.push({ mat, state: c.state });
+      let glow: MeshBasicMaterial | undefined;
+      if (c.state !== 'off') {
+        glow = new MeshBasicMaterial({ map: halo(), color, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: night ? 0.85 : 0.6 });
+        const h = new Mesh(new PlaneGeometry(1.7, 1.7), glow);
+        h.rotation.x = -Math.PI / 2;
+        h.position.set(led.position.x, 0.19, led.position.z);
+        g.add(h);
+      }
+      this.leds.push({ mat, glow, state: c.state, full: night ? 0.85 : 0.6 });
       g.add(led);
       g.position.set(x, 0, z);
       this.root.add(g);
@@ -215,12 +229,15 @@ export class Board3D {
       this.root.add(mesh);
       this.pulses = { mesh, paths };
     }
-    this.max = Math.max(0, long - 5.6);
-    this.goal = Math.max(0, Math.min(this.max, Board3D.place(focus)[1] - 3.3));
+    this.max = Math.max(TOP, long - 4.9);
+    this.goal = this.keep(Board3D.place(focus)[1] - 3.1);
     if (fresh || this.calm) this.z = this.goal;
     this.entry = fresh && !this.calm ? 0 : 1;
     this.resize();
     this.wake();
+  }
+  private keep(z: number, slack = 0): number {
+    return Math.max(TOP - slack, Math.min(this.max + slack, z));
   }
   resize(): void {
     const { clientWidth: w, clientHeight: h } = this.canvas.parentElement!;
@@ -234,21 +251,21 @@ export class Board3D {
   }
   drag(px: number): void {
     const k = 0.0165 * (700 / this.canvas.clientHeight);
-    this.goal = Math.max(-0.4, Math.min(this.max + 0.4, this.goal - px * k));
+    this.goal = this.keep(this.goal - px * k, 0.4);
     this.z = this.goal;
     this.speed = -px * k;
     this.wake();
   }
   fling(): void {
-    this.goal = Math.max(0, Math.min(this.max, this.goal + this.speed * 14));
+    this.goal = this.keep(this.goal + this.speed * 14);
     this.speed = 0;
   }
   wheel(d: number): void {
-    this.goal = Math.max(0, Math.min(this.max, this.goal + d * 0.01));
+    this.goal = this.keep(this.goal + d * 0.01);
     this.wake();
   }
   goTo(i: number): void {
-    this.goal = Math.max(0, Math.min(this.max, Board3D.place(i)[1] - 3.3));
+    this.goal = this.keep(Board3D.place(i)[1] - 3.1);
     this.wake();
   }
   pause(): void {
@@ -264,7 +281,7 @@ export class Board3D {
     this.z += (this.goal - this.z) * 0.14;
     this.entry += (1 - this.entry) * 0.09;
     const narrow = Math.max(1, 0.78 / this.camera.aspect);
-    const far = 1.02 * narrow;
+    const far = 1.03 * narrow;
     this.camera.position.set(0, 12.2 * far, this.z + 3.2 + 9.4 * far);
     this.camera.lookAt(0, 0, this.z + 3.15);
     this.root.position.y = (1 - this.entry) * -2.5;
@@ -281,7 +298,13 @@ export class Board3D {
       });
       this.pulses.mesh.instanceMatrix.needsUpdate = true;
     }
-    for (const l of this.leds) if (l.state === 'now' || l.state === 'due') l.mat.emissiveIntensity = this.calm ? 2 : 1.4 + Math.sin(t * 4) * 1.2;
+    if (!this.calm)
+      for (const l of this.leds)
+        if (l.state === 'now' || l.state === 'due') {
+          const k = 0.6 + Math.sin(t * 4) * 0.4;
+          l.mat.emissiveIntensity = 0.35 + k * 0.65;
+          l.glow!.opacity = l.full * k;
+        }
     this.renderer.render(this.scene, this.camera);
     const { clientWidth: w, clientHeight: h } = this.canvas;
     const p = new Vector3();
@@ -313,7 +336,7 @@ function ribbon(p: Vector3[], w: number): BufferGeometry {
     // At a bend the line has to be a little wider, so that it looks the same.
     const k = w / 2 / Math.max(0.5, d1.lengthSq() ? Math.abs(d.dot(d1)) : 1);
     v.push(q.x - d.z * k, 0.008, q.z + d.x * k, q.x + d.z * k, 0.008, q.z - d.x * k);
-    if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1);
+    if (i) idx.push(i * 2 - 2, i * 2, i * 2 - 1, i * 2, i * 2 + 1, i * 2 - 1);
   });
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(v), 3));
@@ -354,6 +377,17 @@ function marking(text: string, on: boolean, boss: boolean): CanvasTexture {
   g.beginPath();
   g.arc(26, 28, 9, 0, 7);
   g.stroke();
+  return texture(c);
+}
+/** The light that an LED throws on the board. */
+function halo(): CanvasTexture {
+  const [c, g] = canvas(128, 128);
+  const r = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+  r.addColorStop(0, 'rgba(255,255,255,.95)');
+  r.addColorStop(0.25, 'rgba(255,255,255,.42)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
   return texture(c);
 }
 function silk(title: string): CanvasTexture {

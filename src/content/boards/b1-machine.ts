@@ -4,7 +4,7 @@ export const MACHINE_BOARD: Board = {
   id: 'machine',
   title: 'The machine',
   sub: 'What a computer really does',
-  mask: ['#1747a6', '#1c2a5e'],
+  mask: ['#1747a6', '#1b2f7d'],
   chips: [
     chip('bits', 'Bits and bytes', 'Everything is a switch', [
       say('A computer only knows on and off', ['A switch is on or off. That is a **bit**: 1 or 0. With one switch you can tell two things apart, with two switches four, with three eight. Each new switch doubles it.', 'Eight switches in a row are a **byte**. It has 256 different settings, enough for the numbers 0 to 255.'], { f: 'cells', label: 'The number 77 in one byte', items: ['0', '1', '0', '0', '1', '1', '0', '1'], subs: ['128', '64', '32', '16', '8', '4', '2', '1'], on: [1, 4, 5, 7] }),
