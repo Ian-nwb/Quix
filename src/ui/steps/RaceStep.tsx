@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { raceById } from '../../content/races.ts';
 import { canMove, startRace, step, tryAll, type Verdict } from '../../engines/race.ts';
-import { Arrive, Icon, Led, Task, type PlayProps } from '../bits.tsx';
+import { Arrive, Help, Icon, Led, Task, type PlayProps } from '../bits.tsx';
 import { play } from '../sound.ts';
 
 const HUE = ['#ffd27a', '#9fd4ff', '#b9f0c6'];
@@ -16,6 +16,7 @@ export function RaceStep({ id, onDone }: PlayProps & { id: string }) {
   const [verdict, setVerdict] = useState<Record<string, Verdict>>({});
   const [done, setDone] = useState(false);
   const [help, setHelp] = useState(false);
+  const [shown, setShown] = useState(false);
   const s = useMemo(() => path.reduce((a, i) => step(actors, a, i) ?? a, startRace(t, guard)), [path, actors, t, guard]);
   const can = canMove(actors, s);
   const over = s.over.every(Boolean);
@@ -38,7 +39,7 @@ export function RaceStep({ id, onDone }: PlayProps & { id: string }) {
   const check = () => {
     const v = tryAll(t, guard);
     setVerdict({ ...verdict, [guard]: v });
-    if (v.bad === 0) (setDone(true), play('done'), onDone(Object.keys(verdict).length < 3));
+    if (v.bad === 0) (setDone(true), play('done'), onDone(!shown && Object.keys(verdict).length < 3));
     else (play('bad'), v.example && setPath(v.example));
   };
   const v = verdict[guard];
@@ -99,11 +100,8 @@ export function RaceStep({ id, onDone }: PlayProps & { id: string }) {
           </button>
         </div>
       )}
-      {!broke && (help ? <div className="note">Let one actor read, and stop it right there. Let the other one do everything. Then let the first one go on with what it has read.</div> : (
-        <button className="link small" onClick={() => setHelp(true)}>
-          I cannot break it
-        </button>
-      ))}
+      {!broke && help && <div className="note">Let one actor begin, and stop it in the middle. Let the other one do everything. Then let the first one go on with what it knows.</div>}
+      {!broke && <Help hinted={help} onHint={() => setHelp(true)} onShow={() => (setPath(tryAll(t, 'none').example ?? []), setBroke(true), setShown(true), play('good'))} />}
       {broke && (
         <Arrive>
           <div className="paper stack">

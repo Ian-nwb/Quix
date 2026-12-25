@@ -64,6 +64,13 @@ export function Dial({ children, on, plain }: { children: ReactNode; on: unknown
     </div>
   );
 }
+/** First a hint, then the solution. Nobody has to give up in the middle of a lesson. */
+export const Help = ({ hinted, onHint, onShow }: { hinted: boolean; onHint?: () => void; onShow: () => void }) => (
+  <button className="btn plain small" style={{ justifySelf: 'start' }} onClick={hinted || !onHint ? onShow : onHint} data-help>
+    <Icon name="hint" size={18} /> {hinted || !onHint ? 'Show me' : 'Hint'}
+  </button>
+);
+export const LUCK = 'It fits, but only by chance. If there were other data in there, this answer would be wrong. Read the task once more.';
 export const Led = ({ on }: { on: 'ok' | 'bad' | 'wait' | '' }) => <span className={`led ${on}`} aria-hidden="true" />;
 
 /** What every exercise gets and gives. */

@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { mongoTask } from '../../content/mongo.ts';
 import { redisTask } from '../../content/redis.ts';
-import { mongoOk, runMongo } from '../../engines/mongo.ts';
-import { redisOk, runRedis } from '../../engines/redis.ts';
+import SOLUTIONS from '../../content/solutions.json';
+import { apply, firstWrong, type Turn } from '../../engines/help.ts';
+import { judgeMongo, runMongo } from '../../engines/mongo.ts';
+import { judgeRedis, runRedis } from '../../engines/redis.ts';
 import { toText, toWords } from '../../engines/words.ts';
-import { Arrive, Led, Task, type PlayProps } from '../bits.tsx';
+import { Arrive, Help, Led, LUCK, Task, type PlayProps } from '../bits.tsx';
 import { play } from '../sound.ts';
 import { WordsView } from '../Words.tsx';
 
@@ -48,13 +50,19 @@ export function WordsStep({ kind, id, onDone }: PlayProps & { kind: 'mongo' | 'r
   const [turns, setTurns] = useState(0);
   const [peek, setPeek] = useState(false);
   const [done, setDone] = useState(false);
+  const good = useMemo(() => apply(toWords(t.src, kind === 'mongo' ? '//' : '#'), (SOLUTIONS[kind] as unknown as Record<string, Turn[]>)[id]!), [t, kind, id]);
+  const [hint, setHint] = useState<number | null>(null);
+  const [luck, setLuck] = useState(false);
   const text = toText(lines);
   const got = useMemo(() => (kind === 'mongo' ? runMongo(text, t.look) : null), [kind, text, t]);
   const want = useMemo(() => (kind === 'mongo' ? runMongo(t.want, t.look) : null), [kind, t]);
-  const change = (next: typeof lines) => {
+  const change = (next: typeof lines, shown = false) => {
     setLines(next);
     setTurns(turns + 1);
-    if ((kind === 'mongo' ? mongoOk : redisOk)(t, toText(next))) (setDone(true), play('done'), onDone(turns < 9));
+    setHint(null);
+    const r = (kind === 'mongo' ? judgeMongo : judgeRedis)(t, toText(next));
+    setLuck(r === 'luck');
+    if (r === 'yes') (setDone(true), play('done'), onDone(!shown && turns < 9));
     else play('tap');
   };
   const canSwitch = t.src.split('\n').some((l) => l.startsWith('//'));
@@ -62,7 +70,7 @@ export function WordsStep({ kind, id, onDone }: PlayProps & { kind: 'mongo' | 'r
     <div className="stack">
       <Task title={t.title}>{t.ask}</Task>
       <div className="pcb">
-        <WordsView lines={lines} off="//" onChange={done ? undefined : change} canSwitch={canSwitch} />
+        <WordsView lines={lines} off="//" onChange={done ? undefined : (l) => change(l)} canSwitch={canSwitch} mark={(i) => (i === hint ? 'hint' : '')} />
         <div className="fingers" />
       </div>
       {!done && (
@@ -70,6 +78,7 @@ export function WordsStep({ kind, id, onDone }: PlayProps & { kind: 'mongo' | 'r
           Tap an underlined word to change it.{canSwitch && ' Tap a line number to switch that line off or on.'} It runs at once.
         </p>
       )}
+      {luck && <div className="note bad">{LUCK}</div>}
       <div className="paper stack">
         <div>
           <div className="row" style={{ marginBottom: 6 }}>
@@ -87,6 +96,7 @@ export function WordsStep({ kind, id, onDone }: PlayProps & { kind: 'mongo' | 'r
           </div>
         )}
       </div>
+      {!done && <Help hinted={hint !== null} onHint={() => (setHint(firstWrong(lines, good)), play('tap'))} onShow={() => change(good, true)} />}
       {done && (
         <Arrive>
           <div className="paper">

@@ -179,7 +179,10 @@ export function runRedis(text: string): Line[] {
     return { text: l, reply: show(r.run(l)) };
   });
 }
-export const redisOk = (t: WordTask, text: string): boolean => {
+/** The answers have to be the same. And if the task looks into the store after every line, that as well. */
+export function judgeRedis(t: WordTask, text: string): 'no' | 'luck' | 'yes' {
   const f = (x: string) => runRedis(x).map((l) => l.reply ?? '|').join('\n');
-  return f(text) === f(t.want);
-};
+  if (f(text) !== f(t.want)) return 'no';
+  const look = (x: string) => f(x.split('\n').flatMap((l) => [l, t.peek!]).join('\n'));
+  return !t.peek || look(text) === look(t.want) ? 'yes' : 'luck';
+}

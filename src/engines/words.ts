@@ -27,15 +27,6 @@ export const toText = (lines: SqlLine[]): string =>
     .filter((l) => l.on)
     .map((l) => l.words.map((w) => w.s).join(''))
     .join('\n');
-/** Every text that is one turn away. */
-export function turns(lines: SqlLine[]): SqlLine[][] {
-  const out: SqlLine[][] = [];
-  lines.forEach((l, i) => {
-    out.push(lines.map((x, k) => (k === i ? { ...x, on: !x.on } : x)));
-    if (l.on) l.words.forEach((w, j) => w.options?.forEach((o) => o !== w.s && out.push(lines.map((x, k) => (k === i ? { ...x, words: x.words.map((y, m) => (m === j ? { ...y, s: o } : y)) } : x)))));
-  });
-  return out;
-}
 export interface WordTask {
   id: string;
   title: string;
@@ -44,6 +35,8 @@ export interface WordTask {
   want: string;
   /** What to look at after a change. */
   look?: string;
+  /** Redis: a command that is asked after every line. If it answers something else, it only fitted by chance. */
+  peek?: string;
   /** Does the order of the answer matter? */
   order?: boolean;
   why: string;

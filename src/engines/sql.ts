@@ -1,6 +1,6 @@
 /** A real database inside the app. Queries are repaired by turning their words, and every turn runs at once. */
 import type { Database, SqlJsStatic } from 'sql.js';
-import { SEED, bigSeed } from '../content/shop.ts';
+import { bigSeed, OTHER, SEED } from '../content/shop.ts';
 
 let engine: Promise<SqlJsStatic> | null = null;
 const load = () =>
@@ -26,12 +26,12 @@ const read = (db: Database, sql: string): Out => {
   }
 };
 
-/** A fresh shop. Whoever opens it has to close it. */
-export async function openShop(): Promise<Database> {
+/** A fresh shop, or the other one. Whoever opens it has to close it. */
+export async function openShop(other = false): Promise<Database> {
   const SQL = await load();
   const db = new SQL.Database();
   db.run('PRAGMA foreign_keys = ON');
-  db.run(SEED);
+  db.run(other ? OTHER : SEED);
   return db;
 }
 let big: Promise<Database> | null = null;
@@ -170,6 +170,11 @@ export function sameResult(a: Out, b: Out, ordered: boolean): boolean {
   const [x, y] = [flat(a), flat(b)];
   if (!ordered) x.sort(), y.sort();
   return x.join() === y.join();
+}
+/** Right in this shop, and in the other one as well? Otherwise it only fits by chance. */
+export function judge(t: SqlTask, sql: string, here: Database, there: Database): 'no' | 'luck' | 'yes' {
+  const ok = (db: Database) => sameResult(runTask(db, t, sql), runTask(db, t, t.want), isOrdered(t.look ?? t.want));
+  return !ok(here) ? 'no' : ok(there) ? 'yes' : 'luck';
 }
 export const isOrdered = (sql: string): boolean => /ORDER BY[^)]*$/i.test(sql.trim());
 

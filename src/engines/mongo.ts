@@ -31,6 +31,30 @@ export const SHOP = (): Record<string, Doc[]> =>
     views: [{ _id: '2026-12-25', count: 41 }],
   });
 
+/** Another shop. An answer that only fits the first one was luck. */
+export const OTHER_SHOP = (): Record<string, Doc[]> =>
+  structuredClone({
+    orders: [
+      { _id: 1, customer: { id: 7, name: 'Ana', city: 'Cebu' }, status: 'delivered', total: 300, items: [item('water', 12, 25)], tags: [] },
+      { _id: 2, customer: { id: 3, name: 'Pia', city: 'Manila' }, status: 'waiting', total: 265, items: [item('rice', 1, 265)], tags: [] },
+      { _id: 3, customer: { id: 3, name: 'Pia', city: 'Manila' }, status: 'delivered', total: 640, items: [item('soap', 5, 30), item('water', 4, 25), item('eggs', 4, 98)], tags: ['gift'] },
+      { _id: 4, customer: { id: 1, name: 'Ana', city: 'Davao' }, status: 'waiting', total: 96, items: [item('coffee', 8, 12)], tags: [] },
+      { _id: 5, customer: { id: 7, name: 'Ana', city: 'Cebu' }, status: 'waiting', total: 299, items: [item('sardines', 12, 24)], tags: [] },
+      { _id: 6, customer: { id: 5, name: 'Rosa', city: 'Cebu' }, status: 'delivered', total: 120, items: [item('coffee', 10, 12)], tags: [] },
+    ],
+    customers: [
+      { _id: 1, name: 'Ana', phone: '0918 555 0201' },
+      { _id: 3, name: 'Pia', phone: '0918 555 0203' },
+      { _id: 5, name: 'Rosa', phone: '0918 555 0205' },
+      { _id: 7, name: 'Ana', phone: '0918 555 0207' },
+    ],
+    products: [
+      { _id: 'rice', stock: 7, price: 265 },
+      { _id: 'coffee', stock: 40, price: 12 },
+    ],
+    views: [{ _id: '2026-12-26', count: 7 }],
+  });
+
 /* ----------------------------------------------- reads the shell */
 
 /** Objects, lists, texts and numbers, as the shell writes them. Commas are forgiven. */
@@ -99,8 +123,7 @@ class Reader {
 export const write = (v: unknown): string =>
   Array.isArray(v) ? `[${v.map(write).join(', ')}]` : v && typeof v === 'object' ? `{ ${Object.entries(v).map(([k, x]) => `${/^\w+$/.test(k) ? k : `"${k}"`}: ${write(x)}`).join(', ')} }` : typeof v === 'string' ? `"${v}"` : typeof v === 'number' ? String(Math.round(v * 100) / 100) : String(v);
 
-export function runMongo(text: string, look?: string): Answer {
-  const db = SHOP();
+export function runMongo(text: string, look?: string, db = SHOP()): Answer {
   const go = (src: string): Doc[] => {
     const { coll, ops } = new Reader(src).calls();
     const docs = db[coll] ?? [];
@@ -137,9 +160,12 @@ export function runMongo(text: string, look?: string): Answer {
     return { rows: [], error: (e as Error).message.replace(/^Mingo(Error)?:?\s*/i, '') };
   }
 }
-export const mongoOk = (t: WordTask, text: string): boolean => {
-  const [a, b] = [runMongo(text, t.look), runMongo(t.want, t.look)];
-  if (a.error || b.error) return false;
+const alike = (t: WordTask, a: Answer, b: Answer): boolean => {
   const f = (x: Answer) => (t.order ? x.rows : [...x.rows].sort()).join('\n');
-  return f(a) === f(b);
+  return !a.error && !b.error && f(a) === f(b);
 };
+/** Right here, and in the other shop as well? Otherwise it only fits by chance. */
+export function judgeMongo(t: WordTask, text: string): 'no' | 'luck' | 'yes' {
+  if (!alike(t, runMongo(text, t.look), runMongo(t.want, t.look))) return 'no';
+  return alike(t, runMongo(text, t.look, OTHER_SHOP()), runMongo(t.want, t.look, OTHER_SHOP())) ? 'yes' : 'luck';
+}

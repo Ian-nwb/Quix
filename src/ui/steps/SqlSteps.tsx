@@ -1,8 +1,10 @@
 import type { Database } from 'sql.js';
 import { useEffect, useMemo, useState } from 'react';
 import { guardTask, indexTask, sqlTask } from '../../content/sql.ts';
-import { explain, isOrdered, openShop, planWords, runGuards, runTask, sameResult, toLines, toSql, type Out, type Plan, type SqlLine } from '../../engines/sql.ts';
-import { Arrive, Icon, Led, Task, type PlayProps, Dial, hang } from '../bits.tsx';
+import SOLUTIONS from '../../content/solutions.json';
+import { apply, firstWrong, type Turn } from '../../engines/help.ts';
+import { explain, judge, openShop, planWords, runGuards, runTask, toLines, toSql, type Out, type Plan, type SqlLine } from '../../engines/sql.ts';
+import { Arrive, Icon, Led, Task, type PlayProps, Dial, hang, Help, LUCK } from '../bits.tsx';
 import { play } from '../sound.ts';
 
 function Table({ out, max = 8 }: { out: Out; max?: number }) {
@@ -34,11 +36,11 @@ function Table({ out, max = 8 }: { out: Out; max?: number }) {
     </div>
   );
 }
-function SqlView({ lines, sel, onWord, onLine }: { lines: SqlLine[]; sel?: string | null; onWord?: (l: number, w: number) => void; onLine?: (l: number) => void }) {
+function SqlView({ lines, sel, mark, onWord, onLine }: { lines: SqlLine[]; sel?: string | null; mark?: number | null; onWord?: (l: number, w: number) => void; onLine?: (l: number) => void }) {
   return (
     <div className="code">
       {lines.map((l, i) => (
-        <div key={i} className="ln" style={l.on ? undefined : { opacity: 0.55 }}>
+        <div key={i} className={`ln ${mark === i ? 'hint' : ''}`} style={l.on ? undefined : { opacity: 0.55 }}>
           {onLine ? (
             <button className="no" aria-label={`Line ${i + 1}: ${l.on ? 'switch off' : 'switch on'}`} onClick={() => onLine(i)}>
               {i + 1}
@@ -69,24 +71,31 @@ function SqlView({ lines, sel, onWord, onLine }: { lines: SqlLine[]; sel?: strin
 export function SqlStep({ id, onDone }: PlayProps & { id: string }) {
   const t = sqlTask(id);
   const [db, setDb] = useState<Database | null>(null);
+  const [other, setOther] = useState<Database | null>(null);
   const [lines, setLines] = useState(() => toLines(t.sql));
+  const good = useMemo(() => apply(toLines(t.sql), (SOLUTIONS.sql as unknown as Record<string, Turn[]>)[id]!), [t, id]);
+  const [hint, setHint] = useState<number | null>(null);
+  const [luck, setLuck] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [turns, setTurns] = useState(0);
   const [peek, setPeek] = useState(false);
   const [done, setDone] = useState(false);
   useEffect(() => {
-    let live: Database | null = null;
+    const live: Database[] = [];
     let gone = false;
-    void openShop().then((d) => (gone ? d.close() : ((live = d), setDb(d))));
-    return () => ((gone = true), live?.close());
+    for (const [far, set] of [[false, setDb], [true, setOther]] as const) void openShop(far).then((d) => (gone ? d.close() : (live.push(d), set(d))));
+    return () => ((gone = true), live.forEach((d) => d.close()));
   }, []);
   const want = useMemo(() => db && runTask(db, t, t.want), [db, t]);
   const got = useMemo(() => db && runTask(db, t, toSql(lines)), [db, t, lines]);
-  const change = (next: SqlLine[]) => {
-    if (done || !db || !want) return;
+  const change = (next: SqlLine[], shown = false) => {
+    if (done || !db || !other) return;
     setLines(next);
     setTurns(turns + 1);
-    if (sameResult(runTask(db, t, toSql(next)), want, isOrdered(t.look ?? t.want))) (setDone(true), setSel(null), play('done'), onDone(turns < 9));
+    setHint(null);
+    const r = judge(t, toSql(next), db, other);
+    setLuck(r === 'luck');
+    if (r === 'yes') (setDone(true), setSel(null), play('done'), onDone(!shown && turns < 9));
     else play('tap');
   };
   const [a, b] = sel ? (sel.split('.').map(Number) as [number, number]) : [0, 0];
@@ -95,7 +104,7 @@ export function SqlStep({ id, onDone }: PlayProps & { id: string }) {
     <div className="stack">
       <Task title={t.title}>{t.ask}</Task>
       <div className="pcb">
-        <SqlView lines={lines} sel={sel} onWord={done ? undefined : (l, w) => setSel(sel === `${l}.${w}` ? null : `${l}.${w}`)} onLine={done ? undefined : (l) => change(lines.map((x, i) => (i === l ? { ...x, on: !x.on } : x)))} />
+        <SqlView lines={lines} sel={sel} mark={hint} onWord={done ? undefined : (l, w) => setSel(sel === `${l}.${w}` ? null : `${l}.${w}`)} onLine={done ? undefined : (l) => change(lines.map((x, i) => (i === l ? { ...x, on: !x.on } : x)))} />
         {word?.options && (
           <Dial on={sel}>
             {word.options.map((o) => (
@@ -108,6 +117,7 @@ export function SqlStep({ id, onDone }: PlayProps & { id: string }) {
         <div className="fingers" />
       </div>
       {!done && <p className="small muted">Tap an underlined word to change it. Tap a line number to switch that line off or on. The result follows at once.</p>}
+      {luck && <div className="note bad">{LUCK}</div>}
       <div className="paper stack">
         <div>
           <div className="row">
@@ -125,6 +135,7 @@ export function SqlStep({ id, onDone }: PlayProps & { id: string }) {
           </div>
         )}
       </div>
+      {!done && other && <Help hinted={hint !== null} onHint={() => (setHint(firstWrong(lines, good)), play('tap'))} onShow={() => change(good, true)} />}
       {done && (
         <Arrive>
           <div className="paper">
@@ -149,13 +160,14 @@ export function IndexStep({ id, onDone }: PlayProps & { id: string }) {
     void explain(t.sql, t.table, []).then((p) => !gone && (setBare(p), setPlan(p), setBusy(false)));
     return () => void (gone = true);
   }, [t]);
-  const build = async () => {
+  const build = async (mine = cols, shown = false) => {
     setBusy(true);
-    const p = await explain(t.sql, t.table, cols);
+    setCols(mine);
+    const p = await explain(t.sql, t.table, mine);
     setBusy(false);
     setPlan(p);
     setTries(tries + 1);
-    if (t.goal(p.steps)) (setDone(true), play('done'), onDone(tries < 4));
+    if (t.goal(p.steps)) (setDone(true), play('done'), onDone(!shown && tries < 4));
     else play('bad');
   };
   const ms = (x: number) => (x < 0.1 ? `${(x * 1000).toFixed(0)} µs` : `${x.toFixed(2)} ms`);
@@ -188,6 +200,7 @@ export function IndexStep({ id, onDone }: PlayProps & { id: string }) {
           <button className="btn" disabled={busy || !cols.length} onClick={() => void build()} data-run>
             <Icon name="play" size={20} /> Build it and ask for the plan
           </button>
+          {tries > 1 && !busy && <Help hinted onShow={() => void build((SOLUTIONS.index as Record<string, string[]>)[id]!, true)} />}
         </div>
       )}
       {plan && (
@@ -230,15 +243,13 @@ export function GuardStep({ id, onDone }: PlayProps & { id: string }) {
   const [tries, setTries] = useState(0);
   const [done, setDone] = useState(false);
   let n = -1;
-  const table = () => {
+  const go = async (mine = on, shown = false) => {
     let i = 0;
-    return t.table.replace(/\{\{(.+?)\}\}/g, (_, x: string) => (on.includes(i++) ? x : ''));
-  };
-  const go = async () => {
-    const r = await runGuards(t, table());
+    setOn(mine);
+    const r = await runGuards(t, t.table.replace(/\{\{(.+?)\}\}/g, (_, x: string) => (mine.includes(i++) ? x : '')));
     setRes(r);
     setTries(tries + 1);
-    if (r.every((x, i) => x.ok === t.tries[i]!.ok)) (setDone(true), play('done'), onDone(tries < 4));
+    if (r.every((x, i) => x.ok === t.tries[i]!.ok)) (setDone(true), play('done'), onDone(!shown && tries < 4));
     else play('bad');
   };
   return (
@@ -295,6 +306,7 @@ export function GuardStep({ id, onDone }: PlayProps & { id: string }) {
           <Icon name="play" size={20} /> Create the table and try
         </button>
       )}
+      {!done && tries > 1 && <Help hinted onShow={() => void go((SOLUTIONS.guard as Record<string, number[]>)[id]!, true)} />}
       {done && (
         <Arrive>
           <div className="paper">

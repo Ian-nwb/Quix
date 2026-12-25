@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { DIALS } from '../../content/dials.ts';
 import { ORDERS } from '../../content/orders.ts';
 import { SORTS } from '../../content/sorts.ts';
-import { broken, solveOrder, type DialChart } from '../../engines/order.ts';
+import { broken, solveDial, solveOrder, type DialChart } from '../../engines/order.ts';
 import { shuffle } from '../../labs/lab.ts';
 import { seeded } from '../../lang/edit.ts';
-import { Arrive, Icon, Led, Task, type PlayProps } from '../bits.tsx';
+import { Arrive, Help, Icon, Led, Task, type PlayProps } from '../bits.tsx';
 import { play } from '../sound.ts';
 
 /* ------------------------------------------------------- the right order */
@@ -184,8 +184,13 @@ export function DialStep({ id, onDone }: PlayProps & { id: string }) {
   const [v, setV] = useState(() => Object.fromEntries(t.dials.map((d) => [d.id, d.start])));
   const [tip, setTip] = useState(false);
   const [done, setDone] = useState(false);
+  const [tries, setTries] = useState(0);
   const ok = t.goal(v);
-  const finish = () => (ok ? (setDone(true), play('done'), onDone(true)) : (setTip(true), play('bad')));
+  const finish = () => (ok ? (setDone(true), play('done'), onDone(true)) : (setTip(true), setTries(tries + 1), play('bad')));
+  const show = () => {
+    const w = solveDial(t);
+    if (w) (setV(w), setTip(false), setDone(true), play('done'), onDone(false));
+  };
   return (
     <div className="stack">
       <Task title={t.title}>{t.ask}</Task>
@@ -219,6 +224,7 @@ export function DialStep({ id, onDone }: PlayProps & { id: string }) {
         </button>
       )}
       {tip && !done && <div className="note bad">{t.tip(v)}</div>}
+      {tries > 2 && !done && <Help hinted onShow={show} />}
       {done && (
         <Arrive>
           <div className="paper">

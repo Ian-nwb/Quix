@@ -4,7 +4,7 @@ import { assemble, toCode, type Built } from '../../lang/edit.ts';
 import { run, show, type Shot } from '../../lang/run.ts';
 import { print } from '../../lang/print.ts';
 import { useSave } from '../../state/save.ts';
-import { Arrive, Task, type PlayProps } from '../bits.tsx';
+import { Arrive, Help, Task, type PlayProps } from '../bits.tsx';
 import { CodeView, LangPicker, Memory, shotText } from '../Code.tsx';
 import { play } from '../sound.ts';
 
@@ -47,20 +47,23 @@ export function TraceStep({ id, onDone }: PlayProps & { id: string }) {
   const lines = useMemo(() => print(q.built.prog, lang, q.built.info), [q, lang]);
   const [n, setN] = useState(0);
   const [slips, setSlips] = useState(0);
+  const [here, setHere] = useState(0);
   const [wrong, setWrong] = useState('');
   const [typed, setTyped] = useState('');
   const done = n >= q.asks.length;
   const ask = q.asks[n];
   const at = done ? q.steps.length - 1 : ask!.at;
   const s = q.steps[at]!;
-  const right = () => {
+  const right = (help = 0) => {
     play(n + 1 >= q.asks.length ? 'done' : 'good');
-    setWrong('');
+    setHere(0);
+    setSlips(slips + help);
+    setWrong(help && ask!.kind !== 'line' ? `It was ${shotText(ask!.want ?? null, s.heap)}.` : '');
     setTyped('');
     setN(n + 1);
-    if (n + 1 >= q.asks.length) onDone(slips < 4);
+    if (n + 1 >= q.asks.length) onDone(slips + help < 4);
   };
-  const miss = (why: string) => (play('bad'), setSlips(slips + 1), setWrong(why));
+  const miss = (why: string) => (play('bad'), setSlips(slips + 1), setHere(here + 1), setWrong(why));
   const line = (stmt: number) => {
     const want = q.steps[at + 1]!.id;
     if (stmt === want) return right();
@@ -102,9 +105,10 @@ export function TraceStep({ id, onDone }: PlayProps & { id: string }) {
           )}
           {wrong && (
             <Arrive on={slips}>
-              <div className="note bad">{wrong}</div>
+              <div className={`note ${here ? 'bad' : ''}`}>{wrong}</div>
             </Arrive>
           )}
+          {here > 1 && <Help hinted onShow={() => right(2)} />}
         </div>
       ) : (
         <Arrive>

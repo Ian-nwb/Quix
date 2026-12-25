@@ -16,6 +16,16 @@ CREATE TABLE payments (id INTEGER PRIMARY KEY, order_id INTEGER REFERENCES order
 INSERT INTO payments VALUES (1,1,370),(2,2,190),(3,3,246),(4,4,270),(5,6,240),(6,9,363);
 `;
 
+/** Another store with the same tables. An answer that only fits the first one was luck. */
+export const OTHER = SEED.replace(/INSERT INTO[^;]+;\n/g, '') + `
+INSERT INTO customers VALUES (1,'Ana','Manila','2025-03-04'),(2,'Omar','Cebu','2025-03-19'),(3,'Pia','Cebu','2025-04-02'),(4,'Quin','Davao','2025-05-23'),(5,'Rosa','Cebu','2025-06-11'),(6,'Sol','Manila','2025-07-07'),(7,'Tino','Vigan','2025-09-30');
+INSERT INTO products VALUES (1,'Bar soap','home',32,0),(2,'Rice 10 kg','staples',510,3),(3,'Mango juice','drinks',35,0),(4,'Coffee 3 in 1','drinks',12,55),(5,'Wild rice 1 kg','staples',240,8),(6,'Banana chips','snacks',45,17),(7,'Eggs, 30','staples',245,20),(8,'Iced tea','drinks',29,64),(9,'Puffed rice','snacks',30,9),(10,'Popcorn','snacks',21,31);
+INSERT INTO riders VALUES (1,'Leo'),(2,'Mara'),(3,'Noel'),(4,'Ona'),(5,'Pia');
+INSERT INTO orders VALUES (1,3,2,'waiting','2026-04-01'),(2,1,1,'cancelled','2026-04-01'),(3,3,NULL,'waiting','2026-04-02'),(4,2,1,'delivered','2026-04-02'),(5,5,4,'delivered','2026-04-03'),(6,3,1,'delivered','2026-04-03'),(7,2,NULL,'waiting','2026-04-04'),(8,6,2,'cancelled','2026-04-05'),(9,1,1,'delivered','2026-04-06'),(10,4,NULL,'accepted','2026-04-07');
+INSERT INTO order_items VALUES (1,2,1,495),(1,4,3,12),(3,7,2,245),(4,9,10,20),(4,1,1,32),(5,5,1,240),(6,8,4,29),(6,3,2,30),(7,6,3,45),(9,2,1,510),(9,9,2,21);
+INSERT INTO payments VALUES (1,4,232),(2,5,240),(3,6,176),(4,9,552),(5,1,300),(6,1,231);
+`;
+
 /** The same store after a few good years. Always the same numbers, so that everybody sees the same. */
 export function bigSeed(db: Database): void {
   let s = 7;

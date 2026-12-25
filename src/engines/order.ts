@@ -50,3 +50,16 @@ export interface DialChart {
   lines: { pts: [number, number][]; tone: 'gold' | 'ok' | 'bad' | 'dim'; text?: string }[];
   dot?: [number, number];
 }
+/** Tries every setting there is, and takes the first one that works. */
+export function solveDial(t: DialTask): Record<string, number> | null {
+  const go = (i: number, v: Record<string, number>): Record<string, number> | null => {
+    const d = t.dials[i];
+    if (!d) return t.goal(v) ? v : null;
+    for (let x = d.min; x <= d.max; x += d.step) {
+      const r = go(i + 1, { ...v, [d.id]: x });
+      if (r) return r;
+    }
+    return null;
+  };
+  return go(0, {});
+}
