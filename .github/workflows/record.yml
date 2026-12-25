@@ -1,0 +1,38 @@
+name: Record real answers
+
+# Runs every version of the Spring Boot and Laravel puzzles on the real thing and keeps what they answer.
+# The result lands on the branch "recorded". Start it by hand after changing one of these puzzles.
+on:
+  workflow_dispatch:
+  push:
+    branches: [record]
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      REC: /tmp/rec
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --no-audit --no-fund
+      - run: scripts/record/setup.sh spring laravel
+      - run: npx --yes tsx scripts/record/web.ts spring laravel
+      - name: Keep it on the branch "recorded"
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+          git add src/content/tracks/recorded.json
+          git commit -m "Recorded answers of Spring Boot and Laravel" || exit 0
+          git push -f origin HEAD:refs/heads/recorded
