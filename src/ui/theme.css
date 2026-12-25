@@ -841,3 +841,4 @@ textarea { font-size: 14px; }
 .intro-text { background: var(--paper); padding: 26px 22px calc(24px + env(safe-area-inset-bottom, var(--safe-area-inset-bottom, 0px))); display: grid; gap: 14px; }
 .intro-text > * { max-width: 560px; width: 100%; margin: 0 auto; }
 .intro-text h1 { font-size: 52px; font-weight: 860; letter-spacing: -0.03em; line-height: 1; }
+.opt.long { max-width: 100%; text-align: left; overflow-wrap: anywhere; font-size: 14px; line-height: 1.35; }

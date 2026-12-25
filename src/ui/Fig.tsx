@@ -6,13 +6,15 @@ import { useSave } from '../state/save.ts';
 import { CodeView, LangPicker } from './Code.tsx';
 import { Icon, Text } from './bits.tsx';
 import { Scene } from './Scene.tsx';
+import { Paint } from './steps/PatchStep.tsx';
+import type { Real } from '../content/tracks/index.ts';
 
 /** A picture inside an explanation. Most of them react when you touch them. */
 export type Fig =
   /** Things with arrows. Goes through the hops one by one. */
   | { f: 'flow'; h?: number; nodes: [id: string, text: string, x: number, y: number][]; hops: [from: string, to: string, say: string][] }
   /** Lines of a message or a file. Tap one to learn what it is for. */
-  | { f: 'read'; lines: [text: string, say: string][] }
+  | { f: 'read'; lines: [text: string, say: string][]; lang?: Real | 'sh' }
   | { f: 'table'; cols: string[]; rows: string[][]; caption?: string }
   | { f: 'cells'; label?: string; items: string[]; subs?: string[]; on?: number[] }
   /** Bars, longest on top. "log" for things that differ by a factor of a million. */
@@ -26,7 +28,7 @@ export function Figure({ fig }: { fig: Fig }) {
     case 'flow':
       return <Flow fig={fig} />;
     case 'read':
-      return <Read lines={fig.lines} mono />;
+      return <Read lines={fig.lines} mono lang={fig.lang} />;
     case 'layers':
       return <Read lines={fig.items} />;
     case 'table':
@@ -99,7 +101,7 @@ function Code({ id }: { id: string }) {
     </div>
   );
 }
-function Read({ lines, mono }: { lines: [string, string][]; mono?: boolean }) {
+function Read({ lines, mono, lang }: { lines: [string, string][]; mono?: boolean; lang?: Real | 'sh' }) {
   const [at, setAt] = useState(0);
   return (
     <div className="pcb">
@@ -108,7 +110,7 @@ function Read({ lines, mono }: { lines: [string, string][]; mono?: boolean }) {
           mono ? (
             <button key={i} className={`ln ${i === at ? 'at' : ''}`} onClick={() => setAt(i)}>
               <span className="no" />
-              <span className="tx">{t || ' '}</span>
+              <span className="tx">{lang ? <Paint text={t || ' '} lang={lang} /> : t || ' '}</span>
             </button>
           ) : (
             <button key={i} className={`cell ${i === at ? 't-gold' : ''}`} style={{ width: '100%', fontVariationSettings: 'inherit' }} onClick={() => setAt(i)}>
