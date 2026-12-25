@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { SqlLine } from '../engines/sql.ts';
+import { Dial, hang } from './bits.tsx';
 
 /** Text in which some words can be turned and some lines switched off. */
 export function WordsView({ lines, off, onChange, canSwitch, mark }: { lines: SqlLine[]; off: string; onChange?: (l: SqlLine[]) => void; canSwitch?: boolean; mark?: (line: number) => string }) {
@@ -19,7 +20,7 @@ export function WordsView({ lines, off, onChange, canSwitch, mark }: { lines: Sq
             ) : (
               <span className="no">{i + 1}</span>
             )}
-            <span className="tx">
+            <span className="tx" style={hang(l.words.map((w) => w.s).join(''))}>
               {!l.on && <span className="k-com">{off} </span>}
               {l.words.map((w, k) =>
                 w.options && onChange && l.on ? (
@@ -37,13 +38,13 @@ export function WordsView({ lines, off, onChange, canSwitch, mark }: { lines: Sq
         ))}
       </div>
       {word?.options && (
-        <div className="dialbox mono">
+        <Dial on={sel}>
           {word.options.map((o) => (
             <button key={o} className="opt" aria-pressed={o === word.s} onClick={() => onChange!(lines.map((l, i) => (i === a ? { ...l, words: l.words.map((w, k) => (k === b ? { ...w, s: o } : w)) } : l)))}>
               {show(o)}
             </button>
           ))}
-        </div>
+        </Dial>
       )}
     </>
   );

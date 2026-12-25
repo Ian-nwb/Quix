@@ -2,7 +2,7 @@ import type { Database } from 'sql.js';
 import { useEffect, useMemo, useState } from 'react';
 import { guardTask, indexTask, sqlTask } from '../../content/sql.ts';
 import { explain, isOrdered, openShop, planWords, runGuards, runTask, sameResult, toLines, toSql, type Out, type Plan, type SqlLine } from '../../engines/sql.ts';
-import { Arrive, Icon, Led, Task, type PlayProps } from '../bits.tsx';
+import { Arrive, Icon, Led, Task, type PlayProps, Dial, hang } from '../bits.tsx';
 import { play } from '../sound.ts';
 
 function Table({ out, max = 8 }: { out: Out; max?: number }) {
@@ -46,7 +46,7 @@ function SqlView({ lines, sel, onWord, onLine }: { lines: SqlLine[]; sel?: strin
           ) : (
             <span className="no">{i + 1}</span>
           )}
-          <span className="tx">
+          <span className="tx" style={hang(l.words.map((w) => w.s).join(''))}>
             {!l.on && <span className="k-com">-- </span>}
             {l.words.map((w, k) =>
               w.options && onWord && l.on ? (
@@ -97,13 +97,13 @@ export function SqlStep({ id, onDone }: PlayProps & { id: string }) {
       <div className="pcb">
         <SqlView lines={lines} sel={sel} onWord={done ? undefined : (l, w) => setSel(sel === `${l}.${w}` ? null : `${l}.${w}`)} onLine={done ? undefined : (l) => change(lines.map((x, i) => (i === l ? { ...x, on: !x.on } : x)))} />
         {word?.options && (
-          <div className="dialbox mono">
+          <Dial on={sel}>
             {word.options.map((o) => (
               <button key={o} className="opt" aria-pressed={o === word.s} onClick={() => change(lines.map((l, i) => (i === a ? { ...l, words: l.words.map((w, k) => (k === b ? { ...w, s: o } : w)) } : l)))}>
                 {o}
               </button>
             ))}
-          </div>
+          </Dial>
         )}
         <div className="fingers" />
       </div>
@@ -249,7 +249,7 @@ export function GuardStep({ id, onDone }: PlayProps & { id: string }) {
           {t.table.split('\n').map((l, i) => (
             <div className="ln" key={i}>
               <span className="no">{i + 1}</span>
-              <span className="tx" style={{ whiteSpace: 'pre-wrap' }}>
+              <span className="tx" style={hang(l)}>
                 {l.split(/(\{\{.+?\}\})/g).map((x, k) => {
                   if (!x.startsWith('{{')) return <span key={k}>{x}</span>;
                   const me = ++n;

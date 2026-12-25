@@ -5,7 +5,7 @@ import type { Flat } from '../../lang/parse.ts';
 import { print, type Line } from '../../lang/print.ts';
 import { run, show } from '../../lang/run.ts';
 import { useSave } from '../../state/save.ts';
-import { Arrive, Icon, Led, Task, type PlayProps } from '../bits.tsx';
+import { Arrive, Dial, Icon, Led, Task, type PlayProps } from '../bits.tsx';
 import { CodeView, LangPicker, Memory } from '../Code.tsx';
 import { play } from '../sound.ts';
 
@@ -132,7 +132,7 @@ export function FixStep({ id, bug, build, seed, onDone }: PlayProps & { id: stri
           mark={(s) => (s === undefined ? '' : s === line ? 'at' : note && bad?.stmt === s ? 'bad' : hint > 0 && s === sick ? 'hint' : done ? '' : '')}
         />
         {k && (
-          <div className="dialbox mono">
+          <Dial on={sel}>
             {k.kind === 'number' ? (
               <>
                 <button className="opt" aria-label="one less" onClick={() => edit(turn(code, sel!, String(Number(k.value) - 1)))}>
@@ -150,10 +150,10 @@ export function FixStep({ id, bug, build, seed, onDone }: PlayProps & { id: stri
                 </button>
               ))
             )}
-          </div>
+          </Dial>
         )}
         {p && !done && (
-          <div className="dialbox">
+          <Dial on={line} plain>
             <span className="small grow">Move this line</span>
             <div className="arrows">
               <button aria-label="up" onClick={() => edit(moveLine(code, p.fn, p.at, -1))}><Icon name="up" /></button>
@@ -162,7 +162,7 @@ export function FixStep({ id, bug, build, seed, onDone }: PlayProps & { id: stri
               <button aria-label="into the block" onClick={() => edit(shiftLine(code, p.fn, p.at, 1))}><Icon name="right" /></button>
               <button aria-label="take it off" onClick={() => (edit(takeOff(code, p.fn, p.at)), setLine(null))}><Icon name="take" /></button>
             </div>
-          </div>
+          </Dial>
         )}
         <div className="fingers" />
       </div>

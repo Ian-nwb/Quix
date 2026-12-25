@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { indexOf, slotsOf } from '../../content/tracks/patch.ts';
+import { headOf, indexOf, slotsOf } from '../../content/tracks/patch.ts';
 import { patchById, type Real } from '../../content/tracks/index.ts';
-import { Arrive, Icon, Led, Task, type PlayProps } from '../bits.tsx';
+import { Arrive, Dial, hang, Icon, Led, Task, type PlayProps } from '../bits.tsx';
 import { tokens } from '../paintcode.ts';
 import { play } from '../sound.ts';
 
@@ -67,7 +67,9 @@ export function PatchStep({ id, onDone }: PlayProps & { id: string }) {
   const [hint, setHint] = useState(-1);
   const [shown, setShown] = useState(false);
   const [done, setDone] = useState(false);
+  const [open, setOpen] = useState(false);
   const timer = useRef(0);
+  const head = useMemo(() => headOf(p.src), [p]);
   const want = rec.map[indexOf(slots, slots.map((s) => s.right))]!;
   const web = !!p.calls;
 
@@ -113,10 +115,16 @@ export function PatchStep({ id, onDone }: PlayProps & { id: string }) {
       <Task title={p.title}>{p.ask}</Task>
       <div className="pcb">
         <div className="code">
-          {lines.map((l, i) => (
+          {head > 0 && !open && (
+            <button className="ln" onClick={() => setOpen(true)} data-open>
+              <span className="no">1</span>
+              <span className="tx muted">{head} lines of imports</span>
+            </button>
+          )}
+          {lines.map((l, i) => i < head && !open ? null : (
             <div key={i} className="ln">
               <span className="no">{l.no}</span>
-              <span className="tx">
+              <span className="tx" style={hang(l.parts[0]!.text ?? '')}>
                 {l.parts.map((x, j) =>
                   'slot' in x ? (
                     done ? (
@@ -136,13 +144,13 @@ export function PatchStep({ id, onDone }: PlayProps & { id: string }) {
           ))}
         </div>
         {sel !== null && (
-          <div className="dialbox mono">
+          <Dial on={sel}>
             {slots[sel]!.options.map((o, i) => (
               <button key={i} className="opt long" aria-pressed={pick[sel] === i} onClick={() => turn(i)} data-option={i}>
                 {o || '(nothing)'}
               </button>
             ))}
-          </div>
+          </Dial>
         )}
         <div className="fingers" />
       </div>

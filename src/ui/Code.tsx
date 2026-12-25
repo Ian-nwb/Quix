@@ -4,6 +4,7 @@ import { LANGS, print, type LangId, type Line } from '../lang/print.ts';
 import type { Shot, Step } from '../lang/run.ts';
 import type { View } from '../content/code/types.ts';
 import { change, useSave } from '../state/save.ts';
+import { hang } from './bits.tsx';
 
 /** The language that everything is shown in. It can be switched at any time. */
 export function LangPicker() {
@@ -32,7 +33,7 @@ export function CodeView({ lines, code, sel, mark, onKnob, onLine, onNo, hintKno
       {lines.map((l, i) => {
         const cls = `ln ${mark?.(l.stmt, i) ?? ''}`;
         const words = (
-          <span className="tx">
+          <span className="tx" style={hang(l.ind * 2)}>
             {'  '.repeat(l.ind)}
             {l.toks.map((t, k) =>
               t.id !== undefined && knobs.has(t.id) ? (

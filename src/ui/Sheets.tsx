@@ -184,7 +184,7 @@ export function Rack({ boards, at, onClose, onShow, onPlay, onChoose }: { boards
   );
 }
 
-export function Settings({ onClose }: { onClose: () => void }) {
+export function Settings({ onClose, onChoose }: { onClose: () => void; onChoose: () => void }) {
   const save = useSave();
   const [text, setText] = useState('');
   const [said, setSaid] = useState('');
@@ -213,6 +213,12 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <span>Sounds</span>
           <button className="opt" aria-pressed={save.sound} onClick={() => change((s) => ({ sound: !s.sound }))}>
             {save.sound ? 'on' : 'off'}
+          </button>
+        </div>
+        <div className="row apart">
+          <span>Your language</span>
+          <button className="opt" onClick={onChoose} data-choose>
+            {save.track ? [LANG_BOARDS[save.track as Real].title, FRAMES.find((f) => f.id === save.frame)?.name].filter(Boolean).join(' and ') : 'choose'}
           </button>
         </div>
         <table className="plain-table">

@@ -47,3 +47,17 @@ export interface Record_ {
   map: number[];
 }
 export const patch = (id: string, title: string, ask: string, src: string, why: string, calls?: Call[]): Patch => ({ id, title, ask, src: src.replace(/^\n/, '').trimEnd(), why, calls });
+
+/** How many lines at the top only fetch libraries. A screen has better things to show. */
+export function headOf(src: string): number {
+  let block = false;
+  let n = 0;
+  for (const [i, raw] of src.split('\n').entries()) {
+    const l = raw.trim();
+    if (raw.includes('«')) break;
+    if (!block && l && !/^(package|import|from|use|using|namespace|declare|require|<\?php)\b|^<\?php/.test(l)) break;
+    block = block ? !/^[)}]/.test(l) : /[({]$/.test(l);
+    n = i + 1;
+  }
+  return n > 2 && !block ? n : 0;
+}

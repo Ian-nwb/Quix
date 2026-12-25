@@ -167,7 +167,7 @@ export function App() {
       )}
       {sheet === 'rack' && <Rack boards={boards} at={board.id} onClose={() => setSheet(null)} onShow={show} onPlay={play} onChoose={() => setSheet('choose')} />}
       {sheet === 'choose' && <Choose onClose={() => setSheet(null)} onShow={show} />}
-      {sheet === 'settings' && <Settings onClose={() => setSheet(null)} />}
+      {sheet === 'settings' && <Settings onClose={() => setSheet(null)} onChoose={() => setSheet('choose')} />}
       {sheet && typeof sheet === 'object' && <ChipSheet chip={sheet} onClose={() => setSheet(null)} onStart={start} onProve={prove} />}
     </>
   );

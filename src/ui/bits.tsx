@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
 /** Bold with two stars, code with backticks. Nothing else is needed. */
 export function Text({ children }: { children: string }) {
@@ -43,6 +43,26 @@ export function Arrive({ children, on }: { children: ReactNode; on?: unknown }) 
     ref.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [on]);
   return <div ref={ref}>{children}</div>;
+}
+/** A long line goes on below, a little further in. So nothing hides to the right of a phone. */
+export const hang = (text: string | number): CSSProperties => {
+  const n = (typeof text === 'number' ? text : /^[ \t]*/.exec(text)![0].replaceAll('\t', '    ').length) + 3;
+  return { paddingLeft: `${n}ch`, textIndent: `-${n}ch` };
+};
+/** The choices for what is selected. They stay in sight, however long the code is. */
+export function Dial({ children, on, plain }: { children: ReactNode; on: unknown; plain?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const it = ref.current?.parentElement?.querySelector<HTMLElement>('.knob.sel, .ln.at');
+    if (!it) return;
+    it.style.scrollMarginBottom = `${ref.current!.offsetHeight + 26}px`;
+    it.scrollIntoView({ block: 'nearest' });
+  }, [on]);
+  return (
+    <div ref={ref} className={`dialbox ${plain ? '' : 'mono'}`}>
+      {children}
+    </div>
+  );
 }
 export const Led = ({ on }: { on: 'ok' | 'bad' | 'wait' | '' }) => <span className={`led ${on}`} aria-hidden="true" />;
 

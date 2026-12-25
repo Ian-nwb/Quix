@@ -4,7 +4,7 @@ import { assemble, toCode, type Built } from '../lang/edit.ts';
 import { print } from '../lang/print.ts';
 import { useSave } from '../state/save.ts';
 import { CodeView, LangPicker } from './Code.tsx';
-import { Icon, Text } from './bits.tsx';
+import { Icon, Text, hang } from './bits.tsx';
 import { Scene } from './Scene.tsx';
 import { Paint } from './steps/PatchStep.tsx';
 import type { Real } from '../content/tracks/index.ts';
@@ -110,7 +110,7 @@ function Read({ lines, mono, lang }: { lines: [string, string][]; mono?: boolean
           mono ? (
             <button key={i} className={`ln ${i === at ? 'at' : ''}`} onClick={() => setAt(i)}>
               <span className="no" />
-              <span className="tx">{lang ? <Paint text={t || ' '} lang={lang} /> : t || ' '}</span>
+              <span className="tx" style={hang(t)}>{lang ? <Paint text={t || ' '} lang={lang} /> : t || ' '}</span>
             </button>
           ) : (
             <button key={i} className={`cell ${i === at ? 't-gold' : ''}`} style={{ width: '100%', fontVariationSettings: 'inherit' }} onClick={() => setAt(i)}>

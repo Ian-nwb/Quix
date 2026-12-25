@@ -422,16 +422,12 @@ code,
 
 .code {
   margin: 0 -6px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
   font-variation-settings: 'MONO' 1, 'CASL' 0, 'CRSV' 0;
   font-size: 14.2px;
   line-height: 1.35;
-  -webkit-overflow-scrolling: touch;
 }
 .code .ln {
   display: flex;
-  min-width: max-content;
   border-radius: 5px;
   position: relative;
 }
@@ -445,8 +441,11 @@ code,
   opacity: 0.75;
 }
 .code .tx {
-  padding: 4px 10px 4px 0;
-  white-space: pre;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px 4px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .code .ln.at {
   background: #ffffff26;
@@ -485,7 +484,11 @@ code,
   margin: -4px -1px;
   border-radius: 4px;
   box-shadow: inset 0 -1.5px 0 #ffffff38;
-  white-space: pre;
+  max-width: 100%;
+  text-align: left;
+  text-indent: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .knob.sel {
   background: var(--gold);
@@ -518,6 +521,10 @@ code,
   font-weight: 740;
 }
 .dialbox {
+  position: sticky;
+  bottom: 12px;
+  z-index: 3;
+  box-shadow: 0 6px 22px #0006;
   background: var(--paper);
   color: var(--ink);
   border-radius: var(--r);
