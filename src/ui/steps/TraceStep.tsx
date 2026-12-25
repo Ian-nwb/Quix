@@ -11,7 +11,7 @@ import { play } from '../sound.ts';
 interface Ask {
   /** Before this step the person decides. */
   at: number;
-  kind: 'line' | 'value';
+  kind: 'line' | 'value' | 'result';
   name?: string;
   want?: Shot;
 }
@@ -33,8 +33,10 @@ export function questions(id: string, args: unknown[]): { asks: Ask[]; built: Bu
         if (assigns && b !== undefined && b !== a && typeof b === 'number') asks.push({ at: i, kind: 'value', name: w, want: b });
       }
   }
-  // After a while the rest runs by itself.
-  return { asks: asks.slice(0, 14), built, steps: r.steps, shown: r.shown };
+  // After a while the rest runs by itself. The very last question is about what comes out.
+  const some = asks.slice(0, 14);
+  if (some.length < 14 && typeof r.value === 'number') some.push({ at: r.steps.length - 1, kind: 'result', want: r.value });
+  return { asks: some, built, steps: r.steps, shown: r.shown };
 }
 
 export function TraceStep({ id, onDone }: PlayProps & { id: string }) {
@@ -78,12 +80,12 @@ export function TraceStep({ id, onDone }: PlayProps & { id: string }) {
       {!done ? (
         <div className="paper stack">
           <div className="row apart">
-            <div className="ask">{ask!.kind === 'line' ? 'The marked line runs. Tap the line that comes next.' : `The marked line runs. What is ${ask!.name} afterwards?`}</div>
+            <div className="ask">{ask!.kind === 'line' ? 'The marked line runs. Tap the line that comes next.' : ask!.kind === 'result' ? 'What does the function give back in the end?' : `The marked line runs. What is ${ask!.name} afterwards?`}</div>
             <span className="small muted">
               {n + 1}/{q.asks.length}
             </span>
           </div>
-          {ask!.kind === 'value' && (
+          {ask!.kind !== 'line' && (
             <div className="row" style={{ flexWrap: 'wrap' }}>
               <div className="cell mono" style={{ minWidth: 78, color: 'var(--ink)', borderColor: 'var(--ink-2)', background: 'var(--paper-2)' }} aria-live="polite">
                 {typed || '?'}

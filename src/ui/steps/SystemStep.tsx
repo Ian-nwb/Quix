@@ -161,7 +161,7 @@ function Picture({ level, b, rep, t }: { level: string; b: Build; rep: Report | 
   const dead = x && l.event === 'dbDies' && t >= 20 && t < (b.replicas > 0 ? 24 : 50);
   const appDead = x && l.event === 'appDies' && t >= 20 && t < 40;
   const boxes = useMemo(() => {
-    const out: { id: string; x: number; y: number; w: number; text: string; fill?: 'app' | 'primary' | 'replica' }[] = [{ id: 'people', x: 50, y: 6, w: 26, text: l.bots ? 'people + scripts' : 'people' }];
+    const out: { id: string; x: number; y: number; w: number; text: string; fill?: 'app' | 'primary' | 'replica' }[] = [{ id: 'people', x: 50, y: 6, w: l.bots ? 40 : 26, text: l.bots ? 'people + scripts' : 'people' }];
     if (b.cdn) out.push({ id: 'cdn', x: 86, y: 20, w: 22, text: 'CDN' });
     const door = [b.limiter ? 'limiter' : '', b.lb ? 'balancer' : ''].filter(Boolean).join(' + ');
     if (door) out.push({ id: 'door', x: 50, y: 20, w: Math.max(26, door.length * 2.4), text: door });

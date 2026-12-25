@@ -94,7 +94,7 @@ export function Player({ steps, title, from = 0, seed, onStep, onEnd, onClose, f
           <Icon name="close" />
         </button>
         <div className="trace" role="img" aria-label={`Step ${i + 1} of ${steps.length}`}>
-          {steps.map((_, k) => (
+          {steps.length > 1 && steps.map((_, k) => (
             <span key={k} style={{ display: 'contents' }}>
               {k > 0 && <span className={k <= i ? 'on' : ''} />}
               <i className={k === i ? 'at' : k < i ? 'on' : ''} />

@@ -164,6 +164,7 @@ code,
   max-width: 680px;
   margin: 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .tabs {
@@ -296,6 +297,7 @@ code,
 }
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .grow {
@@ -546,6 +548,7 @@ code,
 }
 .tests {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 .test {
@@ -675,9 +678,10 @@ button.cell:active { background: #ffffff47; }
 }
 .choices {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-.choices.two { grid-template-columns: 1fr 1fr; }
+.choices.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .choice {
   min-height: 48px;
   padding: 9px 13px;
