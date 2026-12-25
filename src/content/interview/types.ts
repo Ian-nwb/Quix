@@ -1,4 +1,4 @@
-export type Topic = 'you' | 'cs' | 'net' | 'api' | 'db' | 'cache' | 'design' | 'ops' | 'lang' | 'frame';
+export type Topic = 'you' | 'cs' | 'net' | 'api' | 'db' | 'cache' | 'scale' | 'design' | 'link' | 'ops' | 'lang' | 'frame';
 export interface Question {
   id: string;
   topic: Topic;

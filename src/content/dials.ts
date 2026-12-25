@@ -1,7 +1,11 @@
 import type { DialTask } from '../engines/order.ts';
+import { day, SERVER } from '../engines/day.ts';
 
 const n = (x: number) => (x >= 1e9 ? `${(x / 1e9).toFixed(1)} billion` : x >= 1e6 ? `${(x / 1e6).toFixed(1)} million` : x >= 1000 ? Math.round(x).toLocaleString('en') : String(Math.round(x * 10) / 10));
 const ms = (x: number) => (x >= 1000 ? `${(x / 1000).toFixed(1)} s` : `${x < 10 ? x.toFixed(1) : Math.round(x)} ms`);
+
+const curve = (f: (x: number) => number): [number, number][] => Array.from({ length: 81 }, (_, i) => [i / 80, Math.max(0, Math.min(1, f(i / 80)))]);
+const PLACES: [string, number][] = [['Manila', 20], ['Singapore', 2400], ['Tokyo', 3000], ['Sydney', 6300], ['Frankfurt', 10_300], ['Virginia', 13_700]];
 
 export const DIALS: Record<string, DialTask> = {
   hit: {
@@ -30,6 +34,11 @@ export const DIALS: Record<string, DialTask> = {
     goal: (v) => {
       const c = v.servers! * v.pool!;
       return c <= 48 && Math.min(c, 40) / (1 + Math.max(0, c - 40) / 40) / 0.02 >= 1500;
+    },
+    chart: (v) => {
+      const can = (c: number) => Math.min(c, 40) / (1 + Math.max(0, c - 40) / 40) / 0.02;
+      const c = v.servers! * v.pool!;
+      return { say: 'To the right: connections, up to 200. Up: requests a second. The dashed line is what you need.', lines: [{ tone: 'gold', pts: curve((x) => can(x * 200) / 2400) }, { tone: 'dim', pts: [[0, 1500 / 2400], [1, 1500 / 2400]] }], dot: [Math.min(1, c / 200), can(Math.min(200, c)) / 2400] };
     },
     tip: (v) => (v.servers! * v.pool! > 48 ? 'Too many cooks. All connections together count, not those of one server.' : 'Too few. 1,500 a second times 0.02 seconds are 30 that work at the same time.'),
     end: 'Little\'s law: requests per second times seconds per request is how many are inside at once. 1,500 times 0.02 is 30. A small pool with a short queue beats a huge one. And multiply by the number of servers, or a new server will knock out your database.',
@@ -124,6 +133,7 @@ export const DIALS: Record<string, DialTask> = {
     dials: [{ id: 'n', text: 'Items (n)', min: 5, max: 200, step: 1, start: 10 }],
     out: (v) => [{ text: 'Simple, n × n', value: n(v.n! ** 2) }, { text: 'Clever, 50 × n', value: n(50 * v.n!), ok: 50 * v.n! < v.n! ** 2 }],
     goal: (v) => v.n === 51,
+    chart: (v) => ({ say: 'Yellow: n × n. Green: 50 × n.', lines: [{ tone: 'gold', pts: curve((x) => (x * 100) ** 2 / 10_000) }, { tone: 'ok', pts: curve((x) => (50 * x * 100) / 10_000) }], dot: [Math.min(1, v.n! / 100), Math.min(1, v.n! ** 2 / 10_000)] }),
     tip: (v) => (v.n! <= 50 ? 'The simple one is still at least as fast. Take more.' : 'The clever one wins here, but does it win a little earlier, too?'),
     end: 'Below 51 items the simple one wins. Big O only says who wins in the end. That is why the sort function of your language switches to insertion sort for short lists.',
   },
@@ -157,5 +167,129 @@ export const DIALS: Record<string, DialTask> = {
     goal: (v) => (5e6 * 365 * 10) / 62 ** v.len! <= 0.01 && v.len! <= 7,
     tip: (v) => (v.len! > 7 ? 'It works, but one sign less would do as well.' : 'Each additional sign makes 62 times as many codes.'),
     end: '18 billion links and 3.5 trillion codes: seven signs are enough. Exponential growth is often the enemy, but here it works for you. The code itself comes from a counter that is written in base 62, or from chance with a look whether it is taken.',
+  },
+  inside: {
+    title: 'How many are inside at once?',
+    ask: 'Suki gets 1,200 requests a second. You have 4 servers. Each has room for 100 requests at the same time and should be at most 80% full. How fast does a request have to be done?',
+    dials: [{ id: 'servers', text: 'Servers', min: 1, max: 20, step: 1, start: 4 }, { id: 'ms', text: 'Time per request', min: 20, max: 1000, step: 20, start: 500, unit: 'ms' }],
+    out: (v) => {
+      const inside = (1200 * v.ms!) / 1000;
+      const full = inside / (v.servers! * 100);
+      return [{ text: 'Inside at the same moment', value: n(inside) }, { text: 'Room for', value: n(v.servers! * 100) }, { text: 'Full', value: `${Math.round(full * 100)}%`, ok: full <= 0.8 }];
+    },
+    goal: (v) => v.servers! <= 4 && (1200 * v.ms!) / 1000 / (v.servers! * 100) <= 0.8,
+    tip: (v) => (v.servers! > 4 ? 'That works, but you only have four. Find the other way.' : 'Too many are inside at once. They have to get out faster.'),
+    end: 'Little\'s law: requests per second × seconds per request = how many are inside at once. At half a second you would need 8 servers, at a quarter of a second 4 are enough. So a faster query can be worth as much as twice the servers. It also works against you: if a partner answers ten times slower, you suddenly need ten times the room, although not one more customer came.',
+  },
+  knee: {
+    title: 'Full is too full',
+    ask: 'At noon 1,800 requests a second come in. One server handles 400 a second and needs 20 ms for each. On average nobody should wait longer than 60 ms, and every server costs money. How few are enough?',
+    dials: [{ id: 'servers', text: 'Servers', min: 5, max: 14, step: 1, start: 5 }],
+    out: (v) => {
+      const u = 1800 / (v.servers! * 400);
+      return [{ text: 'How busy they are', value: `${Math.round(u * 100)}%` }, { text: 'Average answer', value: ms(20 / (1 - u)), ok: 20 / (1 - u) <= 60 }, { text: 'Servers to pay', value: String(v.servers), ok: v.servers! <= 7 }];
+    },
+    goal: (v) => v.servers === 7,
+    chart: (v) => {
+      const u = 1800 / (v.servers! * 400);
+      return { say: 'To the right: how busy the servers are. Up: how long an answer takes. The dashed line is 60 ms.', lines: [{ tone: 'gold', pts: curve((x) => 20 / (1 - Math.min(x, 0.96)) / 300) }, { tone: 'dim', pts: [[0, 0.2], [1, 0.2]] }], dot: [u, Math.min(1, 20 / (1 - u) / 300)] };
+    },
+    tip: (v) => (v.servers! < 7 ? 'They would manage all the work, but everybody stands in line.' : 'That works. Does one less do it, too?'),
+    end: 'Five servers do manage all the work, and still everybody waits ten times as long as needed. Requests do not come evenly, so lines form, and the busier a server is, the longer a line stays. Twice as long at 50%, five times at 80%, ten times at 90%. So plan for 50 to 70%, not for 100. The curve is the simplest model of a line. Real servers bend a bit differently, but they all bend.',
+  },
+  fanout: {
+    title: 'The slowest one counts',
+    ask: 'A page asks 40 small services at the same time and shows up when the last one has answered. Now and then a service needs a whole second. At most 5% of the pages may be slow. How rare do slow answers have to be?',
+    dials: [{ id: 'k', text: 'Services per page', min: 1, max: 100, step: 1, start: 40 }, { id: 'p', text: 'Slow answers, out of 1,000', min: 1, max: 20, step: 1, start: 10 }],
+    out: (v) => {
+      const slow = (1 - (1 - v.p! / 1000) ** v.k!) * 100;
+      return [{ text: 'Each service is fast in', value: `${(100 - v.p! / 10).toFixed(1)}%` }, { text: 'Pages that are slow', value: `${slow.toFixed(1)}%`, ok: slow <= 5 }];
+    },
+    goal: (v) => v.k! >= 40 && (1 - (1 - v.p! / 1000) ** v.k!) * 100 <= 5,
+    chart: (v) => ({ say: 'To the right: services per page, up to 100. Up: pages that are slow.', lines: [{ tone: 'bad', pts: curve((x) => 1 - (1 - v.p! / 1000) ** (x * 100)) }, { tone: 'dim', pts: [[0, 0.05], [1, 0.05]] }], dot: [v.k! / 100, 1 - (1 - v.p! / 1000) ** v.k!] }),
+    tip: (v) => (v.k! < 40 ? 'Asking fewer services is a very good idea. But this page needs all 40.' : 'One percent sounds rare. With 40 of them, somebody is slow all the time.'),
+    end: 'If every service is slow only once in a hundred times, every third page with 40 services is slow, and with 100 services it is 63%. The average shows nothing of this. That is why you look at p99 and p99.9, and why a page should not ask everybody and his brother. Two engineers at Google described it in 2013 as "the tail at scale".',
+  },
+  line: {
+    title: 'How long may the line be?',
+    ask: 'For some minutes 600 requests a second come in, but the server only manages 400. The others wait in line. After 2 seconds a customer gives up, and the server does not notice that he is gone. How long may the line be?',
+    dials: [{ id: 'max', text: 'Longest line', min: 0, max: 3000, step: 100, start: 3000 }],
+    out: (v) => {
+      const wait = v.max! / 400;
+      return [{ text: 'Wait at the end of the line', value: `${wait.toFixed(2)} s`, ok: wait < 2 }, { text: 'Answers that still reach somebody', value: wait < 2 ? '400 a second' : 'none', ok: wait < 2 }, { text: 'Sent away at once', value: '200 a second' }];
+    },
+    goal: (v) => v.max! > 0 && v.max! / 400 < 2,
+    chart: (v) => ({ say: 'To the right: how long the line may be. Up: answers a second that still reach somebody.', lines: [{ tone: 'ok', pts: [[0, 0.8], [0.2666, 0.8], [0.2667, 0], [1, 0]] }], dot: [v.max! / 3000, v.max! / 400 < 2 ? 0.8 : 0] }),
+    tip: (v) => (v.max ? 'Whoever stands at the end has long given up when it is his turn. The server works for nobody.' : 'With no line at all, the server stands idle between two requests. A short one does no harm.'),
+    end: 'With a long line the server works at full power, but only for people who have left. Nothing is broken, and still nobody gets an answer. So a line needs an end. Whoever does not fit in gets a 503 right away, and 400 a second are served well. That is called load shedding: better two thirds well than all of them too late.',
+  },
+  night: {
+    title: 'Servers that come and go',
+    ask: 'A program looks at the load every minute and starts or stops servers. A new one needs 4 minutes until it can work. In the evening at 19:30 a live sale begins, and the load jumps up. Lose nobody at all, and stay under 170 server hours a day.',
+    dials: [{ id: 'full', text: 'Add a server when they are fuller than', min: 30, max: 95, step: 5, start: 95, unit: '%' }, { id: 'min', text: 'Never fewer than', min: 1, max: 14, step: 1, start: 1 }],
+    out: (v) => {
+      const d = day(v.full!, v.min!);
+      return [{ text: 'Requests lost', value: d.lost ? `${(d.lost * 1000).toFixed(1)} of 1,000` : 'none', ok: !d.lost }, { text: 'Server hours a day', value: String(Math.round(d.hours)), ok: d.hours < 170 }];
+    },
+    goal: (v) => {
+      const d = day(v.full!, v.min!);
+      return !d.lost && d.hours < 170;
+    },
+    chart: (v) => {
+      const d = day(v.full!, v.min!);
+      const pts = (f: (i: number) => number) => d.load.flatMap((_, i): [number, number][] => (i % 10 ? [] : [[i / 1440, Math.min(1, f(i) / 6000)]]));
+      return { say: 'One day from midnight to midnight. Green: what your servers can take. Yellow: what comes in.', lines: [{ tone: 'ok', pts: pts((i) => d.ready[i]! * SERVER) }, { tone: 'gold', pts: pts((i) => d.load[i]!) }] };
+    },
+    tip: (v) => (day(v.full!, v.min!).lost ? 'When the wave comes, the new servers are 4 minutes too late. The spare room has to be there before.' : 'Nobody is lost, but at night many servers stand around for nothing.'),
+    end: 'New servers need minutes, a wave needs seconds. So there has to be spare room before the wave comes: add servers at 60%, not at 95%. At night only a few run, and that is where you save. If you know the hour of the sale, start them before it, by hand or by timetable. And set an upper limit, or a bug can order a thousand servers in one night.',
+  },
+  light: {
+    title: 'Nothing is faster than light',
+    ask: 'Your customers sit in Manila. To open a page, the phone has to go to the server and back several times, one after the other. At least 3 round trips are needed, and the server works for 40 ms. Get it under 200 ms.',
+    dials: [{ id: 'place', text: 'Where the server stands', min: 1, max: 6, step: 1, start: 6, name: (x) => PLACES[x - 1]![0] }, { id: 'trips', text: 'Round trips', min: 3, max: 12, step: 1, start: 8 }],
+    out: (v) => {
+      const km = PLACES[v.place! - 1]![1];
+      const rtt = (2 * km) / 200;
+      return [{ text: 'How far away', value: `${n(km)} km` }, { text: 'One round trip, at best', value: ms(rtt) }, { text: 'Until the page is there', value: ms(rtt * v.trips! + 40), ok: rtt * v.trips! + 40 < 200 }];
+    },
+    goal: (v) => v.place! > 1 && ((2 * PLACES[v.place! - 1]![1]) / 200) * v.trips! + 40 < 200,
+    tip: (v) => (v.place === 1 ? 'There is no big data center of your cloud provider in Manila. Which one is near?' : v.place! > 3 ? 'Even with the fewest trips it is too far away.' : 'Close enough. Now go there less often.'),
+    end: 'In glass fibre, light covers about 200 km per millisecond, and nobody can sell you a faster one. Real cables take detours, so count on one and a half to two times as much. That leaves two ways: be closer, or go there less often. Fewer trips means keeping connections open, TLS 1.3 or HTTP/3, and asking for everything at once instead of one after the other.',
+  },
+  wires: {
+    title: 'Each with each?',
+    ask: 'Every connection between two systems has its own format and its own bugs. Your team can look after 30 of them. How many systems can you connect if each talks to each? And how many if all of them only talk to something in the middle?',
+    dials: [{ id: 'mesh', text: 'Systems, each with each', min: 2, max: 40, step: 1, start: 12 }, { id: 'hub', text: 'Systems around a middle', min: 2, max: 40, step: 1, start: 12 }],
+    out: (v) => [{ text: 'Connections, each with each', value: n((v.mesh! * (v.mesh! - 1)) / 2), ok: (v.mesh! * (v.mesh! - 1)) / 2 <= 30 }, { text: 'Connections to the middle', value: String(v.hub), ok: v.hub! <= 30 }],
+    goal: (v) => v.mesh === 8 && v.hub === 30,
+    chart: (v) => ({ say: 'To the right: systems. Up: connections. Yellow: each with each. Green: around a middle.', lines: [{ tone: 'gold', pts: curve((x) => (x * 40 * (x * 40 - 1)) / 2 / 120) }, { tone: 'ok', pts: curve((x) => (x * 40) / 120) }, { tone: 'dim', pts: [[0, 0.25], [1, 0.25]] }], dot: [v.mesh! / 40, Math.min(1, (v.mesh! * (v.mesh! - 1)) / 2 / 120)] }),
+    tip: (v) => ((v.mesh! * (v.mesh! - 1)) / 2 > 30 ? 'Each with each: that grows with the square.' : v.mesh! < 8 || v.hub! < 30 ? 'There is still room for more.' : 'The middle has more connections than you can look after.'),
+    end: '8 systems against 30. Each with each grows like n², through a middle it grows one by one. That is why companies put a message broker, an event bus or an integration platform there. The price: the middle must never be down. And it should only carry messages, not know the business. As soon as rules for prices hide in there, nobody dares to touch it any more.',
+  },
+  theirlimit: {
+    title: 'Their limit, your night',
+    ask: 'Every night you copy 300,000 products from a partner. He allows 5 requests a second and at most 250 products in one answer. Other programs of yours need 2 of the 5. It has to be done within 10 minutes.',
+    dials: [{ id: 'size', text: 'Products per request', min: 10, max: 250, step: 10, start: 10 }, { id: 'rate', text: 'Requests a second', min: 1, max: 10, step: 1, start: 10 }],
+    out: (v) => {
+      const calls = Math.ceil(300_000 / v.size!);
+      const s = calls / v.rate!;
+      return [{ text: 'Requests in one night', value: n(calls) }, { text: 'Time', value: s >= 60 ? `${(s / 60).toFixed(1)} min` : ms(s * 1000), ok: s <= 600 }, { text: 'Left for the others', value: `${Math.max(0, 5 - v.rate!)} a second`, ok: v.rate! <= 3 }];
+    },
+    goal: (v) => v.rate! <= 3 && Math.ceil(300_000 / v.size!) / v.rate! <= 600,
+    tip: (v) => (v.rate! > 5 ? 'He would answer 429 to every second request.' : v.rate! > 3 ? 'Your other programs get nothing any more.' : 'Too slow. What about fewer, bigger requests?'),
+    end: 'Fewer and bigger requests, and always a bit below the limit. If a 429 comes all the same, read Retry-After and wait that long. The best trick comes last: do not fetch everything, but only what has changed since yesterday. Then 300,000 products become 2,000.',
+  },
+  sockets: {
+    title: 'A line that stays open',
+    ask: '200,000 people have the chat open. Each open connection needs 40 KB of memory. A server has 8 GB, and at most half of it may go to connections. If one server dies, the others have to take over its people. How few servers are enough?',
+    dials: [{ id: 'servers', text: 'Servers', min: 1, max: 12, step: 1, start: 1 }],
+    out: (v) => {
+      const gb = (k: number) => (k > 0 ? (200_000 / k) * 40e3 / 1e9 : Infinity);
+      const show = (x: number) => (Number.isFinite(x) ? `${x.toFixed(1)} GB` : 'nobody is left');
+      return [{ text: 'Memory for connections', value: show(gb(v.servers!)), ok: gb(v.servers!) <= 4 }, { text: 'If one of them dies', value: show(gb(v.servers! - 1)), ok: gb(v.servers! - 1) <= 4 }, { text: 'Servers to pay', value: String(v.servers), ok: v.servers! <= 3 }];
+    },
+    goal: (v) => v.servers === 3,
+    tip: (v) => (v.servers! < 3 ? 'It has to be enough even if one is missing.' : 'That works. Does one less do it, too?'),
+    end: 'Open connections cost memory, even if nobody says a word. And if one of the three dies, 67,000 phones connect again in the same second. So let each of them wait for a random moment first. On a release it is the same: take the servers out one by one, and slowly.',
   },
 };

@@ -194,7 +194,7 @@ class U {
   static ListNode mkList(int[] a) { ListNode h = null; for (int i = a.length - 1; i >= 0; i--) { ListNode n = new ListNode(a[i]); n.next = h; h = n; } return h; }
   static TreeNode mkTree(int[] a) { if (a.length == 0) return null; TreeNode t = new TreeNode(a[0]); List<TreeNode> q = new ArrayList<>(List.of(t)); for (int i = 1; i < a.length;) { TreeNode n = q.remove(0); for (int s = 0; s < 2; s++) { if (i < a.length && a[i] >= 0) { TreeNode x = new TreeNode(a[i]); if (s == 0) n.left = x; else n.right = x; q.add(x); } i++; } } return t; }
   static String sh(int v) { return "" + v; } static String sh(boolean v) { return "" + v; } static String sh(String v) { return '"' + v + '"'; }
-  static String sh(int[] v) { return Arrays.toString(v); }
+  static String sh(int[] v) { return Arrays.toString(v); } static String sh(List<Integer> v) { return v.toString(); }
   static String sh(ListNode v) { List<Integer> o = new ArrayList<>(); for (; v != null; v = v.next) o.add(v.val); return o.toString(); }
   static String sh(TreeNode v) { if (v == null) return "[]"; List<String> o = new ArrayList<>(); LinkedList<TreeNode> q = new LinkedList<>(); q.add(v); while (!q.isEmpty()) { TreeNode n = q.poll(); o.add(n == null ? "-" : "" + n.val); if (n != null) { q.add(n.left); q.add(n.right); } } while (o.get(o.size() - 1).equals("-")) o.remove(o.size() - 1); return o.toString(); }
 }
@@ -227,7 +227,7 @@ static class U {
   public const int INF = 1000000000;
   public static ListNode? MkList(int[] a) { ListNode? h = null; foreach (var v in a.Reverse()) { var n = new ListNode(v); n.Next = h; h = n; } return h; }
   public static TreeNode? MkTree(int[] a) { if (a.Length == 0) return null; var t = new TreeNode(a[0]); var q = new Queue<TreeNode>(); q.Enqueue(t); for (int i = 1; i < a.Length;) { var n = q.Dequeue(); for (int s = 0; s < 2; s++) { if (i < a.Length && a[i] >= 0) { var x = new TreeNode(a[i]); if (s == 0) n.Left = x; else n.Right = x; q.Enqueue(x); } i++; } } return t; }
-  public static string Sh(object? v) { switch (v) { case null: return "[]"; case bool b: return b ? "true" : "false"; case string s: return "\\"" + s + "\\""; case int[] a: return "[" + string.Join(", ", a) + "]"; case ListNode l: { var o = new List<string>(); for (ListNode? n = l; n != null; n = n.Next) o.Add("" + n.Val); return "[" + string.Join(", ", o) + "]"; } case TreeNode t: { var o = new List<string>(); var q = new Queue<TreeNode?>(); q.Enqueue(t); while (q.Count > 0) { var n = q.Dequeue(); o.Add(n == null ? "-" : "" + n.Val); if (n != null) { q.Enqueue(n.Left); q.Enqueue(n.Right); } } while (o[^1] == "-") o.RemoveAt(o.Count - 1); return "[" + string.Join(", ", o) + "]"; } default: return v.ToString()!; } }
+  public static string Sh(object? v) { switch (v) { case null: return "[]"; case bool b: return b ? "true" : "false"; case string s: return "\\"" + s + "\\""; case int[] a: return "[" + string.Join(", ", a) + "]"; case List<int> li: return "[" + string.Join(", ", li) + "]"; case ListNode l: { var o = new List<string>(); for (ListNode? n = l; n != null; n = n.Next) o.Add("" + n.Val); return "[" + string.Join(", ", o) + "]"; } case TreeNode t: { var o = new List<string>(); var q = new Queue<TreeNode?>(); q.Enqueue(t); while (q.Count > 0) { var n = q.Dequeue(); o.Add(n == null ? "-" : "" + n.Val); if (n != null) { q.Enqueue(n.Left); q.Enqueue(n.Right); } } while (o[^1] == "-") o.RemoveAt(o.Count - 1); return "[" + string.Join(", ", o) + "]"; } default: return v.ToString()!; } }
 }
 `;
 

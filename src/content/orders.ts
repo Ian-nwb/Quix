@@ -116,4 +116,32 @@ export const ORDERS: Record<string, OrderTask> = {
     rules: [r('door', 'some', 'Without a door in front, you cannot send anybody anywhere.'), r('pick', 'build', 'You would build everything at once. Those are the projects that never end.'), r('build', 'sync', 'There is nothing yet that could be kept in step.'), r('sync', 'some', 'The first customers would not find their data.'), r('some', 'all', 'If something is wrong, all of them would notice.'), r('all', 'off', 'Somebody is still using it.'), r('off', 'next', 'You would have to look after two versions of everything for ever.')],
     end: 'This is called the strangler fig, after a plant that grows around an old tree until the tree is no longer needed. Every step brings something, and you can stop after each one. Starting from scratch and switching over in one night nearly always goes wrong.',
   },
+  design: {
+    title: 'One hour, one big question',
+    ask: '"Design a photo app." You have a whiteboard and an hour. What do you do first?',
+    steps: s(['what', 'Ask what it has to do, and what it does not'], ['much', 'Estimate: people, requests a second, storage'], ['api', 'Write down the few endpoints that it needs'], ['data', 'Write down the tables, and what is looked up by what'], ['draw', 'Draw the simplest version that works'], ['narrow', 'Find the place that breaks first, and widen it'], ['fail', 'Cross out one box after another: what happens then?']),
+    rules: [r('what', 'much', 'You would calculate something that nobody has asked for.'), r('what', 'api', 'Nobody knows yet what the app has to be able to do.'), r('much', 'narrow', 'Without numbers, every place looks narrow.'), r('api', 'data', 'The endpoints show what will be looked up, and that decides about the tables.'), r('data', 'draw', 'There would be a box called "database", and nobody knows what is in it.'), r('draw', 'narrow', 'There is nothing yet that could be too narrow.'), r('draw', 'fail', 'There are no boxes yet that you could cross out.')],
+    end: 'Questions, numbers, endpoints, data, a simple picture. Only then comes what most people begin with: caches, queues and shards. Each of them has to answer a problem that you have found before. Then nobody can ask you "and why is that there?"',
+  },
+  message: {
+    title: 'From the thumb of Ana to the phone of Ben',
+    ask: 'Ana writes "hi". Ben is connected to another server. What happens, step by step?',
+    steps: s(['own', 'The app of Ana gives the message an ID of its own'], ['send', 'It goes over the open connection to the server'], ['save', 'The server saves it, with the next number in this chat'], ['tick', 'The server confirms: Ana sees one tick'], ['find', 'Look up to which server Ben is connected'], ['push', 'That server pushes it to the phone of Ben'], ['seen', 'His phone confirms: Ana sees two ticks']),
+    rules: [r('own', 'send', 'If the connection breaks and she sends it again, nobody can tell that it is the same one.'), r('send', 'save', 'The server does not have it yet.'), r('save', 'tick', 'The tick would promise something that can still get lost.'), r('save', 'push', 'If this server dies now, Ben has a message that does not exist.'), r('find', 'push', 'Nobody knows which server is meant.'), r('push', 'seen', 'His phone cannot confirm what it has not got.')],
+    end: 'The ID from the phone makes repeating harmless, and the number from the server puts everything into order. If Ben is offline, step five finds nobody. Then a push notification goes out, and when he comes back, his app asks: what came after number 4,711?',
+  },
+  upload: {
+    title: 'A video of 2 GB',
+    ask: 'If big files pass through your server, it is soon busy with nothing else. How do you do it without that?',
+    steps: s(['ask', 'The app asks: may I upload a file of this type and size?'], ['check', 'Your server checks rights, type and size'], ['sign', 'It hands out a signed address, valid for ten minutes'], ['put', 'The app sends the file straight to the object storage'], ['event', 'The storage reports that the file is there'], ['scan', 'A worker checks it and makes smaller versions'], ['show', 'Others can see it']),
+    rules: [r('ask', 'check', 'There is nothing to check yet.'), r('check', 'sign', 'Anybody could fill up your storage, at your expense.'), r('sign', 'put', 'Without a signed address the storage turns the app away.'), r('put', 'event', 'It cannot report a file that has not come.'), r('event', 'scan', 'The worker would find nothing, or half a file.'), r('scan', 'show', 'Others would get a file that nobody has looked at.')],
+    end: 'Your server only decides who may do what. The bytes go past it. This is called a presigned URL, and it works for downloads as well. Really big files are sent in parts, so that a broken connection does not mean starting from the beginning.',
+  },
+  nightly: {
+    title: 'The file at two in the morning',
+    ask: 'Every night a partner puts a file with 80,000 rows on a server. Your job reads it. In which order, so that nothing half-finished gets in?',
+    steps: s(['wait', 'Wait until the file is complete'], ['count', 'Count the rows and compare with the number in the last line'], ['stage', 'Load it into an empty table of its own'], ['check', 'Check each row: types, unknown products, duplicates'], ['merge', 'Take over the good rows in one transaction'], ['keep', 'Move the file into the archive'], ['tell', 'Report how many came in, and how many did not']),
+    rules: [r('wait', 'count', 'You count a file that is still being written.'), r('count', 'stage', 'Half a file looks exactly like a whole one.'), r('stage', 'check', 'You want to check with SQL, and the rows are not in the database yet.'), r('check', 'merge', 'Broken rows would now be in your real tables.'), r('merge', 'keep', 'What is in the archive counts as done. If the merge fails after that, nobody tries it again.'), r('merge', 'tell', 'You do not know yet how many made it.')],
+    end: 'How do you know that a file is complete? The sender writes it under another name and renames it at the end. And see to it that the job can run twice without harm, because one night it will have to.',
+  },
 };

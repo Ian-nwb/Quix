@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { Play } from '../App.tsx';
 import { FUNS } from '../content/code/index.ts';
+import { DIALS } from '../content/dials.ts';
 import { LEVELS } from '../content/levels.ts';
+import { ORDERS } from '../content/orders.ts';
+import { SORTS } from '../content/sorts.ts';
 import { MONGO_TASKS } from '../content/mongo.ts';
 import { OUTAGES } from '../content/outages.ts';
 import { RACES } from '../content/races.ts';
@@ -29,6 +32,9 @@ const SHELVES: Shelf[] = [
   { name: 'SQL', say: 'Queries, indexes and rules on a real database', items: [...SQL_TASKS.map((t) => ({ title: t.title, step: { t: 'sql', id: t.id } as Step })), ...INDEX_TASKS.map((t) => ({ title: t.title, step: { t: 'index', id: t.id } as Step })), ...GUARD_TASKS.map((t) => ({ title: t.title, step: { t: 'guard', id: t.id } as Step }))] },
   { name: 'MongoDB', say: 'Documents and pipelines', items: MONGO_TASKS.map((t) => ({ title: t.title, step: { t: 'mongo', id: t.id } })) },
   { name: 'Redis', say: 'Commands for caches, locks, limits and lines', items: REDIS_TASKS.map((t) => ({ title: t.title, step: { t: 'redis', id: t.id } })) },
+  { name: 'Dials', say: 'Turn the numbers until the system holds', items: Object.entries(DIALS).map(([id, t]) => ({ title: t.title, step: { t: 'dial', id } })) },
+  { name: 'Sorting', say: 'What belongs where, and why?', items: Object.entries(SORTS).map(([id, t]) => ({ title: t.title, step: { t: 'sort', id } })) },
+  { name: 'Right order', say: 'What has to happen first?', items: Object.entries(ORDERS).map(([id, t]) => ({ title: t.title, step: { t: 'order', id } })) },
   { name: 'Races', say: 'Find the order that breaks it, then the cure', items: RACES.map((t) => ({ title: t.title, step: { t: 'race', id: t.id } })) },
   { name: 'Load tests', say: 'Build a system that survives', items: LEVELS.map((t) => ({ title: t.title, step: { t: 'system', id: t.id } })) },
   { name: 'Real code', say: 'Seven languages and eleven frameworks', items: [...Object.entries(LANG_PATCHES).flatMap(([l, list]) => list.map((p) => ({ title: `${LANGS.find((x) => x.id === l)!.name}: ${p.title}`, step: { t: 'patch', id: p.id } as Step }))), ...FRAMES.flatMap((f) => f.patches.map((p) => ({ title: `${f.name}: ${p.title}`, step: { t: 'patch', id: p.id } as Step })))] },

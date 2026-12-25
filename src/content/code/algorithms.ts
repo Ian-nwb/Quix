@@ -443,7 +443,8 @@ fn place(cols: arr<int>, row: int) -> int
     return ways
 
 fn queens(n: int) -> int
-    return place(arr(n, 0), 0)`,
+    board = arr(n, 0)
+    return place(board, 0)`,
     tests: [[4], [1], [2], [5]],
     bugs: [
       { from: 'cols[r] == col or', to: 'cols[r] == col and', why: 'The same column or a diagonal: either one is an attack.' },

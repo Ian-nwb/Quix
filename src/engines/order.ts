@@ -34,11 +34,19 @@ export interface SortTask {
 export interface DialTask {
   title: string;
   ask: string;
-  dials: { id: string; text: string; min: number; max: number; step: number; start: number; unit?: string }[];
+  dials: { id: string; text: string; min: number; max: number; step: number; start: number; unit?: string; name?: (x: number) => string }[];
   /** What comes out. A gauge can have a limit. */
   out: (v: Record<string, number>) => { text: string; value: string; ok?: boolean }[];
   goal: (v: Record<string, number>) => boolean;
+  /** A picture that follows the sliders. Everything goes from 0 to 1, from the left and from the bottom. */
+  chart?: (v: Record<string, number>) => DialChart;
   /** Said while the goal is not reached. */
   tip: (v: Record<string, number>) => string;
   end: string;
+}
+export interface DialChart {
+  /** What is to the right and what is up. */
+  say: string;
+  lines: { pts: [number, number][]; tone: 'gold' | 'ok' | 'bad' | 'dim'; text?: string }[];
+  dot?: [number, number];
 }

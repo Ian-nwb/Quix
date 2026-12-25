@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { DIALS } from '../../content/dials.ts';
 import { ORDERS } from '../../content/orders.ts';
 import { SORTS } from '../../content/sorts.ts';
-import { broken, solveOrder } from '../../engines/order.ts';
+import { broken, solveOrder, type DialChart } from '../../engines/order.ts';
 import { shuffle } from '../../labs/lab.ts';
 import { seeded } from '../../lang/edit.ts';
 import { Arrive, Icon, Led, Task, type PlayProps } from '../bits.tsx';
@@ -162,6 +162,23 @@ export function SortStep({ id, seed, onDone }: PlayProps & { id: string }) {
 
 /* ---------------------------------------------------------- the sliders */
 
+const INK = { gold: 'var(--gold)', ok: 'var(--led-ok)', bad: '#ff8f98', dim: '#ffffff8c' };
+function DialPicture({ c }: { c: DialChart }) {
+  const y = (v: number) => 41 - v * 38;
+  return (
+    <div>
+      <svg className="graph" viewBox="0 0 100 44" role="img" aria-label={c.say}>
+        <path d="M0 41.5H100" stroke="#ffffff50" strokeWidth=".4" />
+        {c.lines.map((l, i) => (
+          <path key={i} d={l.pts.map(([a, b], k) => `${k ? 'L' : 'M'}${(a * 100).toFixed(2)} ${y(b).toFixed(2)}`).join('')} fill="none" stroke={INK[l.tone]} strokeWidth={l.tone === 'dim' ? 0.5 : 1.1} strokeDasharray={l.tone === 'dim' ? '2 1.6' : undefined} strokeLinejoin="round" />
+        ))}
+        {c.dot && <circle cx={c.dot[0] * 100} cy={y(c.dot[1])} r="2" fill="#fff" stroke="var(--mask-3)" strokeWidth=".7" />}
+      </svg>
+      <p className="small muted">{c.say}</p>
+    </div>
+  );
+}
+
 export function DialStep({ id, onDone }: PlayProps & { id: string }) {
   const t = DIALS[id]!;
   const [v, setV] = useState(() => Object.fromEntries(t.dials.map((d) => [d.id, d.start])));
@@ -177,20 +194,21 @@ export function DialStep({ id, onDone }: PlayProps & { id: string }) {
           <label key={d.id}>
             <span className="row apart">
               <span>{d.text}</span>
-              <b className="mono">
-                {v[d.id]!.toLocaleString('en')}
+              <b className="mono" style={{ whiteSpace: 'nowrap' }}>
+                {d.name ? d.name(v[d.id]!) : v[d.id]!.toLocaleString('en')}
                 {d.unit ? ` ${d.unit}` : ''}
               </b>
             </span>
             <input type="range" min={d.min} max={d.max} step={d.step} value={v[d.id]} disabled={done} onChange={(e) => (setV({ ...v, [d.id]: Number(e.target.value) }), setTip(false))} data-dial={d.id} />
           </label>
         ))}
+        {t.chart && <DialPicture c={t.chart(v)} />}
         <div className="stack" style={{ gap: 6 }}>
           {t.out(v).map((o) => (
             <div key={o.text} className="row">
               <Led on={o.ok === undefined ? '' : o.ok ? 'ok' : 'bad'} />
               <span className="grow">{o.text}</span>
-              <b className="mono">{o.value}</b>
+              <b className="mono" style={{ textAlign: 'right' }}>{o.value}</b>
             </div>
           ))}
         </div>

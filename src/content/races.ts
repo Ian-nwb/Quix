@@ -423,6 +423,78 @@ export const RACES: RaceTask[] = [
     ],
     end: 'The check was right when it was made, and wrong when it was used. In October 2025 this very pattern emptied the DNS record of DynamoDB in one AWS region, and many services on the internet were disturbed for hours.',
   },
+  {
+    id: 'cursor',
+    title: 'The order that nobody copied',
+    story: 'Every minute a program copies the new orders: "give me all that are later than the last one I have seen". An order gets its time when its transaction begins. But others can only see it after the commit.',
+    never: 'An order is never copied.',
+    start: () => ({ one: 0, two: 0, last: 0, got: [], runs: 0 }),
+    actors: (g) => {
+      const fetch = (text: string, late: boolean) =>
+        act(text, (w) => {
+          if (late && !(w.one === 2 && w.two === 2)) return false;
+          const got = w.got as number[];
+          // Order 1 has the earlier time, order 2 the later one. Only what was committed can be seen.
+          for (const [k, t] of [['one', 1], ['two', 2]] as const) if (w[k] === 2 && !got.includes(t) && (g === 'back' || g === 'log' || t > n(w, 'last'))) got.push(t);
+          w.last = Math.max(n(w, 'last'), ...got);
+          w.runs = n(w, 'runs') + 1;
+          return undefined;
+        });
+      const what = g === 'back' ? 'copy all from the last 10 minutes that I do not know yet' : g === 'log' ? 'read on in the log of the database' : g === 'id' ? 'copy all with a higher number' : 'copy all that are later';
+      const stamp = g === 'id' ? ['begin: gets number 1', 'begin: gets number 2'] : ['begin: gets the time 10:00:01', 'begin: gets the time 10:00:02'];
+      return [
+        { name: 'Order 1', acts: [act(stamp[0]!, (w) => void (w.one = 1)), act('commit', (w) => void (w.one = 2))] },
+        { name: 'Order 2', acts: [act(stamp[1]!, (w) => (w.one ? void (w.two = 1) : false)), act('commit', (w) => void (w.two = 2))] },
+        { name: 'Copy program', acts: [fetch(what, false), fetch(`a minute later: ${what}`, true)] },
+      ];
+    },
+    bad: (w) => ((w.got as number[]).length === 2 ? null : `Only order ${(w.got as number[]).join(', ')} was copied. The other one was committed later, but it carries an earlier time. Nobody will ever ask for it again.`),
+    show: (w) => [['Order 1', ['not there', 'open, nobody sees it', 'committed'][n(w, 'one')]!], ['Order 2', ['not there', 'open, nobody sees it', 'committed'][n(w, 'two')]!], ['Copied', (w.got as number[]).join(', ') || 'nothing'], ['Last one seen', w.last ? `10:00:0${w.last}` : 'none']],
+    guards: [
+      { id: 'none', text: 'Ask by time', price: '' },
+      { id: 'id', text: 'Ask by number instead of by time', price: 'The numbers go up one by one.' },
+      { id: 'back', text: 'Always look back 10 minutes, and skip what you know', price: 'You read many rows twice. And no transaction may be open for longer than that.' },
+      { id: 'log', text: 'Read the change log of the database', price: 'One more program to look after, such as Debezium.' },
+    ],
+    end: 'Time and number are given out at the beginning, but a row becomes visible at the end. Whoever is slow slips through. This mistake is in countless import jobs, and it only shows when somebody compares the totals. Look back a little, or read the log, which has the commits in the right order.',
+  },
+  {
+    id: 'hooks',
+    title: 'First paid, then created',
+    story: 'A partner sends two webhooks right after each other: "created", then "paid". Two of your workers take one each, and nobody promises that the first one is done first.',
+    never: 'The order is paid, but you show "created".',
+    start: () => ({ state: 'unknown', ver: 0, partner: 'created', A: null, B: null }),
+    actors: (g) => {
+      const save = (me: 'A' | 'B', state: string, v: number) =>
+        act(g === 'version' ? `UPDATE … WHERE version < ${v}` : 'save the state', (w) => {
+          if (g === 'version' && n(w, 'ver') >= v) return;
+          w.state = g === 'ask' ? w[me]! : state;
+          w.ver = v;
+        });
+      const before = (me: 'A' | 'B', v: number): Act[] =>
+        g === 'look'
+          ? [act('look: is there already something newer?', (w) => (n(w, 'ver') > v ? 'end' : undefined))]
+          : g === 'ask'
+            ? [act('ask the partner: what is the state right now?', (w) => void (w[me] = w.partner!))]
+            : [];
+      return [
+        { name: 'Worker 1', acts: [act('take the webhook "created"', () => undefined), ...before('A', 1), save('A', 'created', 1)] },
+        {
+          name: 'Worker 2',
+          acts: [act('the customer pays, take the webhook "paid"', (w) => void (w.partner = 'paid')), ...before('B', 2), save('B', 'paid', 2)],
+        },
+      ];
+    },
+    bad: (w) => (w.state === 'paid' ? null : 'The customer has paid, and your shop says "created". The parcel never leaves.'),
+    show: (w) => [['Your order', String(w.state)], ['Version', String(w.ver)], ['At the partner', String(w.partner)]],
+    guards: [
+      { id: 'none', text: 'Save what the webhook says', price: '' },
+      { id: 'look', text: 'Look first whether something newer is there', price: 'One more query.' },
+      { id: 'ask', text: 'Take the webhook only as a hint and ask the partner', price: 'One more call. Good against forged and lost ones.' },
+      { id: 'version', text: 'Each event has a number, and only a higher one may overwrite', price: 'Checked and written in one single UPDATE.' },
+    ],
+    end: 'Looking first and writing afterwards leaves a gap, and in this gap the other one gets through. The same goes for asking the partner. Only the comparison inside of the UPDATE closes it. If the events have no number, use their time, or let one worker handle all events of the same order.',
+  },
 ];
 export const raceById = (id: string): RaceTask => {
   const r = RACES.find((x) => x.id === id);

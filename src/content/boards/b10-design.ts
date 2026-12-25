@@ -1,46 +1,15 @@
-import { boss, chip, dial, fix, lab, outage, say, sort, system, trace, type Board } from '../types.ts';
+import { boss, chip, dial, fix, lab, order, outage, say, sort, system, trace, type Board } from '../types.ts';
 
 export const DESIGN_BOARD: Board = {
   id: 'design',
   title: 'System design',
-  sub: 'From one server to a system that survives a sale',
+  sub: 'Put it all together, from a feed to a big sale',
   mask: ['#2f3ca3', '#242c6c'],
   chips: [
-    chip('napkin', 'On the back of an envelope', 'Estimating', [
-      say('Calculate before you build', ['Is it 10 requests a second or 100,000? The answer changes everything, and you can find it in two minutes. Round without mercy. It is only about the number of zeros.', 'A day has 86,400 seconds. Say **100,000**. So a million requests a day are 10 a second on average, and perhaps 30 at the busiest hour.'], { f: 'table', cols: ['Per day', 'Per second', 'At the busiest hour'], rows: [['1 million', '12', 'about 40'], ['10 million', '120', 'about 400'], ['100 million', '1,200', 'about 4,000'], ['1 billion', '12,000', 'about 40,000']] }),
-      dial('estimate'),
-    ], ['How many people, how many requests each, how large, how many at the busiest hour?', 'Reads and writes separately. Usually there are many more reads.', 'Storage: number per day × size × days.', 'In an interview they want to see how you think, not the exact number.'], [['1 day', '86,400 s, about 100,000'], ['1 million a day', 'about 12 a second'], ['1 KB × 1 million', '1 GB'], ['1 MB × 1 million', '1 TB']]),
-    chip('sharing', 'Sharing the work', 'Load balancers', [
-      say('More hands', ['One server is not enough. You can buy a bigger one (that is **vertical**, and there is an end to it), or put several next to each other (**horizontal**). Then somebody has to share out the work.', 'That only works if the servers remember nothing. If a session is in the memory of server 1, then server 2 does not know the customer. So put sessions into Redis or into the database.']),
-      lab('balancer'),
-      fix('leastBusy', 0),
-      system('grow'),
-    ], ['Round robin: one after the other. Least connections: the one with the least to do.', 'A health check takes sick servers out.', 'Stateless servers can come and go at any time.', 'The balancer itself must not be alone, either.']),
-    chip('spare', 'One of them dies', 'Redundancy', [
-      say('Everything breaks at some point', ['If you have a thousand disks, one breaks nearly every month. So do not ask "will it break?", but "what happens when it breaks?" Anything that exists only **once** is where your outage will begin.', 'For every box in your drawing ask: what if I cross it out?']),
-      dial('nines'),
-      system('spare'),
-    ], ['One after another the chances multiply, and it gets worse. Side by side it gets better.', 'Plan so that the rest is enough if one is missing.', 'Two servers on the same power plug are one server.'], [['99%', '3.65 days a year'], ['99.9%', '8.8 hours a year'], ['99.99%', '53 minutes a year']]),
-    chip('hot', 'The database sweats', 'Cache first', [
-      say('Look where it hurts', ['The app servers are bored, but the database is at 100%. More app servers would only make it worse. So find the narrowest place first, and only widen that one.', 'Before you buy a bigger database: do the same questions come up again and again? Then a cache takes them away.']),
-      system('hot'),
-    ], ['Only the narrowest place counts. Everything else is a waste of money.', 'The order: right index, better query, cache, read copies, bigger machine, shards.', 'Measure, change one thing, measure again.']),
-    chip('copies', 'Copies of the data', 'Replication', [
-      say('One writes, many read', ['The **leader** takes all the writes and sends them on to the copies, the **followers**. They can answer reads, and one of them takes over if the leader dies.', 'The catch: the copies are a little behind, usually only milliseconds. You save your new address, the page loads from a copy, and the old address is there. So read your own changes from the leader.'], { f: 'flow', h: 50, nodes: [['a', 'App', 12, 24], ['l', 'Leader', 52, 24], ['f', 'Copy 1', 90, 8], ['g', 'Copy 2', 90, 41]], hops: [['a', 'l', 'Write: the new address.'], ['l', 'a', 'Saved.'], ['l', 'f', 'Here is the change. It takes 20 ms.'], ['a', 'f', 'Read 5 ms later: still the old address!'], ['l', 'g', 'The second copy is even later today.']] }),
-      system('failover'),
-      lab('quorum'),
-      dial('sample'),
-    ], ['Asynchronous: fast, but the last moments can be lost. Synchronous: safe, but each write waits for a copy.', 'Copies help with reading, never with writing.', 'W + R > N: then every read sees the last write.', 'A copy is not a backup. It copies your DELETE as well.']),
-    chip('shards', 'Cut it up', 'Sharding', [
-      say('When one is too small to write everything', ['Copies do not help with writing, because each one has to write everything as well. At some point the data itself has to be split: customers 1 to a million here, the rest there. That is **sharding**.', 'The most important decision is the **key**. If everything about a customer lies on one shard, most questions only need one. If you cut by day, all of today\'s writes hit the same one.']),
-      lab('sharding'),
-      system('writes'),
-    ], ['Choose the key so that the usual questions only need one shard.', 'Joins and transactions across shards are painful.', 'It is very hard to undo. So do it last, not first.', 'A celebrity can overload a single shard: hot key.']),
-    chip('ring', 'Who owns this key?', 'Consistent hashing', [
-      say('Do not move everything', ['Key modulo number of servers: that is simple. But if a fourth server comes, nearly all keys move, and your cache is as good as empty.', 'So put servers and keys on a **ring**. A key belongs to the next server clockwise. A new server only takes over a piece from its neighbour.']),
-      lab('ring'),
-      fix('ring', 0),
-    ], ['A new server only moves about 1/n of the keys.', 'Each server gets many places on the ring, so that it is shared out evenly.', 'Used in Cassandra, DynamoDB and in many caches.']),
+    chip('howto', 'Where do I begin?', 'Seven steps', [
+      say('Do not begin with the boxes', ['"Design a photo app." Most people draw a box called "load balancer" at once. But why should there be one? For ten people a single small server is enough.', 'System design is not drawing. It is **asking and deciding**: what has to work, how many come, what may never go wrong, and what may be left out? The boxes come out of that nearly by themselves.']),
+      order('design'),
+    ], ['Questions, numbers, endpoints, data, simple picture, narrowest place, failures.', 'Every box answers a problem. If you do not know which one, leave it out.', 'There is no right answer, only good reasons.', 'The simplest version that works is where you begin, not where you give up.']),
     chip('agree', 'Who is in charge?', 'Consensus', [
       say('A vote', ['If the leader dies, somebody has to take over, and only **one**. Two leaders write two different truths. So the servers vote. Whoever gets more than half of the votes leads.', 'That is why such groups have 3 or 5 members, not 4. More than half of 4 is 3, so 4 cannot lose more than 3 can. And if nobody has a majority, everything stands still. That is on purpose.']),
       lab('raft'),
@@ -70,6 +39,31 @@ export const DESIGN_BOARD: Board = {
       sort('feedways'),
       system('feed'),
     ], ['Push for most people, pull for the few very big ones.', 'The feed only holds IDs. The posts themselves come from a cache.', 'Pictures go to object storage and a CDN, never through your app.', 'Next page by cursor, not by offset.']),
+    chip('chat', 'Design: a chat', 'An open line to everybody', [
+      say('The server has to speak first', ['With HTTP the phone asks and the server answers. In a chat it has to be the other way round: Ben gets a message without asking for it. So every phone keeps a line open, a **WebSocket**.', 'Two hundred thousand open lines do not fit into one server. So Ana is connected to one, and Ben to another. And in between, not a single message may get lost.'], { f: 'flow', h: 46, nodes: [['a', 'Ana', 10, 22], ['x', 'Server 1', 38, 10], ['y', 'Server 2', 68, 36], ['b', 'Ben', 92, 22], ['r', 'Who is where?', 72, 8]], hops: [['a', 'x', '"hi", with an ID that the phone has made up.'], ['x', 'a', 'One tick: it is saved, as number 4,711 in this chat.'], ['x', 'r', 'Where is Ben? On server 2.'], ['x', 'y', 'Please hand it to Ben.'], ['y', 'b', 'Pushed through the open line.'], ['b', 'y', 'Got it. Now Ana sees two ticks.']] }),
+      order('message'),
+      dial('sockets'),
+    ], ['Save first, then confirm, then hand it on.', 'The phone gives the message its ID, the server gives it its number.', 'Whoever comes back asks: what came after the last number I have?', 'Big groups are like a feed: for ten thousand members, let them fetch it.']),
+    chip('uploads', 'Design: a place for files', 'Big things past the server', [
+      say('Do not carry it yourself', ['A friend sends you a wardrobe. You do not have it delivered to your office just to send it on from there to your flat. You give the driver the address and the key.', 'It is the same with a video of 2 GB. Your server checks who may do what, and gives out a **signed address**. The file goes straight to the storage.'], { f: 'table', cols: ['What', 'Where'], rows: [['name, owner, size, who may see it', 'database'], ['the bytes', 'object storage, such as S3'], ['small previews', 'object storage and CDN'], ['the text inside, for searching', 'search index']] }),
+      order('upload'),
+    ], ['The database only knows where the file is, never what is in it.', 'A file under the hash of its content is stored only once, however many people have it.', 'Big files in parts, so that you can go on after a break.', 'Never serve what strangers upload from your own address without checking it.']),
+    chip('wallet', 'Design: a wallet', 'Money never just appears', [
+      say('Do not overwrite the balance', ['`UPDATE wallets SET balance = 620`: and if somebody asks why it is 620, nobody knows. With money you write down every single movement, and never change it again: from whom, to whom, how much. The balance is the sum of it.', 'Every movement has two sides. What one loses, the other one gets. So everything together always adds up to **zero**. If it does not, something is wrong, and you notice at once. Merchants have been doing this for more than five hundred years.']),
+      trace('ledger'),
+      fix('ledger', 0),
+      fix('ledger', 1),
+    ], ['Double-entry: every booking takes from one account and gives to another.', 'Bookings are never changed. A mistake gets a second booking that takes it back.', 'You may store the balance as well, for speed. But it has to be possible to calculate it again.', 'Every transfer carries an idempotency key.', 'Whole centavos, never floating point.']),
+    chip('notify', 'Design: notifications', 'The right one, once, and not at night', [
+      say('Easy to send, hard to do well', ['An event comes in: "parcel delivered". Who wants to know about it? By push, mail or text message? In which language? Has she switched it off? Is it three in the morning where she is? Have we told her already?', 'The sending itself is done by others: Apple, Google, a mail service. Your work is all the questions before that.'], { f: 'layers', items: [['Event', 'Something happened. It lands in a queue.'], ['Who and how?', 'Settings of the person: which channel, which language.'], ['Now, or later?', 'Quiet hours in her time zone. Ten of the same kind become one.'], ['Once only', 'A key of event, person and channel, with a UNIQUE rule.'], ['Send', 'One line per channel, so that slow mails do not hold up the push. Try again wisely.']] }),
+      fix('quiet', 0),
+      trace('quiet'),
+    ], ['A line of its own for each channel.', 'Important first: the login code must not wait behind the newsletter.', 'Save the time zone of the person, not only the hour.', 'Addresses die. If the mail comes back, stop sending there.']),
+    chip('near', 'Design: who is near?', 'Drivers on a map', [
+      say('Do not measure to everybody', ['Fifty thousand drivers send their position every few seconds. A customer asks: who is near me? Calculating the distance to all fifty thousand for each question is far too much.', 'So cut the map into **squares**, and remember for each one who is in it. Then you only look into the square of the customer and the eight around it. If too few are there, take bigger squares.'], { f: 'cells', items: ['A7', 'B7', 'C7', 'A8', 'you', 'C8', 'A9', 'B9', 'C9'], on: [4], label: 'Your square and the eight around it' }),
+      trace('nearby'),
+      fix('nearby', 0),
+    ], ['Never only the own square. The nearest driver may be right across the border.', 'Geohash and H3 give every square a short name. Neighbours often share its beginning.', 'Positions belong into memory, for example Redis with GEOADD. The old ones may disappear.', 'PostGIS can do it in the database, with a GiST index.']),
     chip('search2', 'Design: a search', 'The inverted index', [
       say('Not: what is in this text? But: where is this word?', ['LIKE \'%rice%\' reads every product. With ten million of them that takes forever, and it does not find "rcie". A search engine makes a list for every **word** while saving: which texts contain it?', 'Searching then only means comparing a few short lists.']),
       lab('inverted'),

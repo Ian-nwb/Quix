@@ -17,7 +17,7 @@ export const INTERVIEW_BOARD: Board = {
     chip('iv-net', 'Round 2: the web', 'HTTP, TCP, status codes', [ask(3, 'net')], ['"What happens when you type an address?" comes up all the time. Have a version of one minute and one of five.']),
     chip('iv-api', 'Round 3: APIs', 'Design, login, security', [ask(3, 'api')], ['Security questions: say what the attack is, then what really stops it.']),
     chip('iv-db', 'Round 4: databases', 'Questions and a query', [ask(3, 'db'), sql('left'), index('range')], ['With each query say aloud what you want: from which tables, which rows, which piles.', 'Ask about the size of the tables. It changes the answer.']),
-    chip('iv-cache', 'Round 5: under load', 'Caches, queues, things at once', [ask(3, 'cache'), race('lastItem')], ['Say what happens when a part is down, before they ask.']),
+    chip('iv-cache', 'Round 5: under load', 'Caches, queues, scaling', [ask(2, 'cache'), ask(3, 'scale'), race('lastItem')], ['Say what happens when a part is down, before they ask.', 'Numbers make a good impression: requests per second, milliseconds, how busy.']),
     chip('iv-code', 'Round 6: read this code', 'Live, with the clock running', [
       say('Do not touch anything yet', ['You get code with a bug in it. The usual mistake is to start changing things at once. Better: say aloud what the code **should** do. Then go through it with a tiny example. Only then point at the line.', 'Say what you see, even if it is small. "I am checking the edges now: what happens with an empty list?"'], { f: 'layers', items: [['1. Ask', 'What comes in, what goes out? How big can it get? Can it be empty?'], ['2. Example', 'Take three elements and go through it.'], ['3. Edges', 'Empty, one element, all the same, sorted already.'], ['4. Say how expensive it is', '"One pass, so O(n), and a set of the same size."'], ['5. How would you test it?', 'Name three cases.']] }),
       trace('find'),
@@ -31,9 +31,10 @@ export const INTERVIEW_BOARD: Board = {
       system('links'),
       ask(1, 'design'),
     ], ['Questions, numbers, simple version, narrowest place, failures.', 'There is no right answer, only reasons.', 'Name what you leave out on purpose.']),
-    chip('iv-ops', 'Round 8: on call', 'It is broken, what now?', [ask(3, 'ops'), outage('poolout')], ['First stop the pain, then look for the cause.', 'Think aloud: what do I suspect, and how do I check it?']),
-    chip('iv-lang', 'Round 9: your tools', 'Your language and your framework', [ask(3, 'lang'), ask(2, 'frame')], ['Know the one big trap of your language, and how to avoid it.', 'Know what your framework does for you, and how you would do it without.']),
-    chip('iv-you', 'Round 10: you', 'Stories from your own work', [
+    chip('iv-link', 'Round 8: other systems', 'Integration', [ask(3, 'link'), race('hooks')], ['A timeout is not a "no". Say what you do when you do not know what has happened.', 'Everything can come twice, late, or not at all. If you mention that by yourself, you have won.']),
+    chip('iv-ops', 'Round 9: on call', 'It is broken, what now?', [ask(3, 'ops'), outage('poolout')], ['First stop the pain, then look for the cause.', 'Think aloud: what do I suspect, and how do I check it?']),
+    chip('iv-lang', 'Round 10: your tools', 'Your language and your framework', [ask(3, 'lang'), ask(2, 'frame')], ['Know the one big trap of your language, and how to avoid it.', 'Know what your framework does for you, and how you would do it without.']),
+    chip('iv-you', 'Round 11: you', 'Stories from your own work', [
       say('Prepare five stories', ['"Tell me about a conflict." "About a mistake." "About something you are proud of." Nobody can make that up on the spot. So write down five true stories beforehand. They fit nearly every question.', 'Tell them in four steps, and say **I**, not only we.'], { f: 'layers', items: [['Situation', 'Where, when, who. Two sentences at most.'], ['Task', 'What was your part in it?'], ['Action', 'What did you do? This is the longest part.'], ['Result', 'What came out of it? A number, if you have one. And what did you learn?']] }),
       ask(4, 'you'),
     ], ['Situation, task, action, result.', 'True stories only. They will ask for details.', 'Have three questions of your own ready.']),
@@ -44,8 +45,9 @@ export const INTERVIEW_BOARD: Board = {
       fix('firstUnique'),
       ask(2, 'db', 'cache'),
       sql('having'),
-      ask(1, 'design'),
+      ask(2, 'design', 'scale'),
       system('hot'),
+      ask(1, 'link'),
       outage('stats'),
       ask(2, 'lang', 'frame'),
       ask(1, 'you'),

@@ -13,6 +13,8 @@ export interface Code {
   fns: FlatFn[];
   /** Lines that lie next to the board. */
   loose: Flat[];
+  /** Signs and texts from the beginning. Even if one was turned away everywhere, it can be brought back. */
+  first?: { char: string[]; str: string[] };
 }
 export interface Built {
   prog: Program;
@@ -24,7 +26,12 @@ export interface Broken {
   message: string;
 }
 
-export const toCode = (src: string): Code => ({ fns: parseFlat(src), loose: [] });
+export function toCode(src: string): Code {
+  const fns = parseFlat(src);
+  const all = { char: new Set<string>(), str: new Set<string>() };
+  fns.forEach((f) => f.lines.forEach((l) => lineExprs(l).forEach((t) => eachExpr(t, (x) => (x.e === 'char' || x.e === 'str') && all[x.e].add(x.v)))));
+  return { fns, loose: [], first: { char: [...all.char], str: [...all.str] } };
+}
 export const copy = (c: Code): Code => structuredClone(c);
 
 /** Puts the lines together, or says which line does not fit. */
@@ -91,7 +98,7 @@ export function knob(c: Code, id: number): Knob | null {
     return null;
   }
   const literals = (kind: 'char' | 'str') => {
-    const all = new Set<string>();
+    const all = new Set<string>(c.first?.[kind]);
     c.fns.forEach((f) => f.lines.forEach((l) => lineExprs(l).forEach((t) => eachExpr(t, (x) => x.e === kind && all.add(x.v)))));
     return [...all];
   };
