@@ -167,7 +167,7 @@ export const OUTAGES: Outage[] = [
     ],
     chain: ['Two popular apps had quietly begun to ask much more often', 'On Saturday the TTL was cut from 12 to 2 hours', 'On the weekend nobody noticed, there was little traffic', 'On Monday six times as many entries ran out', 'Misses and refills together were too much for the database'],
     lesson: 'From 98.4 to 87 looks small. But the misses went from 1.6 to 13%, which is eight times the load. Whoever changes a TTL changes the load on the database. Look at Monday, not at Saturday.',
-    real: { text: 'GitHub had an outage after the life of a cache for user settings had been shortened from 12 to 2 hours on a Saturday, while two popular clients were already asking ten times as much as before. On Monday the database for users was overloaded, and everything that needs it went down with it.', source: 'GitHub: Addressing recent availability issues' },
+    real: { text: 'In February 2026 GitHub had an outage after the life of a cache for user settings had been shortened from 12 to 2 hours on a Saturday, while two popular clients were already asking ten times as much as before. On Monday the database for users was overloaded, and everything that needs it went down with it.', source: 'GitHub: Addressing recent availability issues' },
   },
   {
     id: 'emptydns',

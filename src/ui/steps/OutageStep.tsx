@@ -76,7 +76,7 @@ export function OutageStep({ id, seed, onDone }: PlayProps & { id: string }) {
                     <span>
                       <span className="muted">{TOOLS[c.tool]}:</span> {c.title}
                     </span>
-                    <span className="small muted">{open.includes(c.id) ? 'seen' : `${c.mins} min`}</span>
+                    <span className="small muted" style={{ whiteSpace: 'nowrap', flex: 'none' }}>{open.includes(c.id) ? 'seen' : `${c.mins} min`}</span>
                   </span>
                 </button>
                 {show === c.id && (

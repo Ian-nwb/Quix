@@ -44,6 +44,6 @@ export const RUNNING_BOARD: Board = {
       order('incident'),
       gate('gate5'),
     ], ['What has changed? That is nearly always the right first question.', 'One person leads, one repairs, one tells the others.', 'A report without blame: what happened, why was it possible, what do we change?', 'A list of steps for the usual cases is worth gold at 3 AM.']),
-    boss('boss-flag', 'Outage: seven new, one old', '440 million dollars in 45 minutes', [outage('oldflag')], ['A deploy is only finished when all servers have it.', 'Remove old switches and dead code. Never use an old switch for something new.']),
+    boss('boss-flag', 'Outage: seven new, one old', '460 million dollars in 45 minutes', [outage('oldflag')], ['A deploy is only finished when all servers have it.', 'Remove old switches and dead code. Never use an old switch for something new.']),
   ],
 };
