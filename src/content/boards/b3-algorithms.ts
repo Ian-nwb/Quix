@@ -1,4 +1,4 @@
-import { boss, build, chip, dial, fix, lab, outage, say, trace, type Board } from '../types.ts';
+import { boss, build, chip, fix, lab, outage, say, trace, type Board } from '../types.ts';
 
 export const ALGORITHM_BOARD: Board = {
   id: 'algorithms',
@@ -6,11 +6,6 @@ export const ALGORITHM_BOARD: Board = {
   sub: 'Recipes that save years of waiting',
   mask: ['#9c2430', '#64202d'],
   chips: [
-    chip('bigo', 'How work grows', 'Big O', [
-      say('Not how fast, but how it grows', ['A faster computer makes everything twice as fast. A better algorithm can make it a million times faster. So do not ask "how many milliseconds?" but: "what happens when there are ten times as many?"', 'That is what **O** is about. O(n): ten times as much. O(n²): a hundred times as much. O(log n): just a few steps more. Constants are left out, because in the end the growth always wins.'], { f: 'curves' }),
-      lab('growth'),
-      dial('bigo'),
-    ], ['Count the loops: one is O(n), one inside the other is O(n²).', 'Halving again and again is O(log n).', 'If two things come one after the other, the bigger one counts.', 'For a hundred things nearly everything is fast enough. For a million it is not.'], [['O(1)', 'look by key'], ['O(log n)', 'halve it'], ['O(n)', 'look at each once'], ['O(n log n)', 'sort'], ['O(n²)', 'each with each'], ['O(2ⁿ)', 'every combination']]),
     chip('binary', 'Binary search', 'Halve it', [
       say('Like in a thick dictionary', ['You open it in the middle. The word you look for comes earlier? Then the whole second half is out. After 20 looks you have searched a million words, after 30 a billion.', 'There is one condition: it has to be sorted. And one trap: the edges. Nearly everybody gets them wrong the first time.']),
       lab('binarySearch'),
@@ -98,7 +93,7 @@ export const ALGORITHM_BOARD: Board = {
       fix('common', 0),
     ], ['n times m boxes, each filled in once: O(n × m).', 'Typing errors, similar genes and changes between two files are all found like this.']),
     chip('text2', 'Search in text', 'And what patterns cost', [
-      say('Lay it on top and compare', ['To find a word, lay it on the text at place 0 and compare letter by letter. If it does not fit, push it one place on. That is simple, and usually fast enough.', '**Regular expressions** can do much more. But many of them try out combinations. A pattern like `(a+)+b` on a row of 30 a without a b takes about a billion attempts.'], { f: 'code', id: 'search' }),
+      say('Lay it on top and compare', ['To find a word, lay it on the text at place 0 and compare letter by letter. If it does not fit, push it one place on. That is simple, and usually fast enough.', 'A **regular expression** is a pattern instead of a fixed word: "three digits, then a letter" is `[0-9]{3}[a-z]`. That can do much more. But many of them try out combinations. A pattern like `(a+)+b` on a row of 30 a without a b takes about a billion attempts.'], { f: 'code', id: 'search' }),
       trace('search'),
       fix('search', 1),
       build('ones'),

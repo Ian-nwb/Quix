@@ -52,7 +52,7 @@ async Task Explain(HttpContext c)
     var text = error is «*SoldOut¦Exception» ? error.Message : "something went wrong";
     await c.Response.WriteAsJsonAsync(new { error = text });
 }
-`, '', '\nclass SoldOut(string why) : Exception(why);').replace('\nvar builder', '\nusing Microsoft.AspNetCore.Diagnostics;\n\nvar builder'), 'The handler stands at the very outside and catches whatever falls through. The customer learns the reason only if it is meant for him. Everything else goes into the log.', [['POST /orders', {}], ['GET /report']]),
+`, '', '\nclass SoldOut(string why) : Exception(why);').replace('\nvar builder', '\nusing Microsoft.AspNetCore.Diagnostics;\n\nvar builder'), 'The handler stands at the very outside and catches whatever falls through. Customers learn the reason only if it is meant for them. Everything else goes into the log.', [['POST /orders', {}], ['GET /report']]),
   patch('aspnet.inject', 'How long does it live?', 'The counter has to count on from request to request: 1, 2, 3', start(`
 app.MapPost("/visits", (Counter c) => new { visits = c.Next() });
 `, 'builder.Services.Add«Transient¦Scoped¦*Singleton»<Counter>();\n', `

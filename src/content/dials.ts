@@ -208,11 +208,11 @@ export const DIALS: Record<string, DialTask> = {
     goal: (v) => v.k! >= 40 && (1 - (1 - v.p! / 1000) ** v.k!) * 100 <= 5,
     chart: (v) => ({ say: 'To the right: services per page, up to 100. Up: pages that are slow.', lines: [{ tone: 'bad', pts: curve((x) => 1 - (1 - v.p! / 1000) ** (x * 100)) }, { tone: 'dim', pts: [[0, 0.05], [1, 0.05]] }], dot: [v.k! / 100, 1 - (1 - v.p! / 1000) ** v.k!] }),
     tip: (v) => (v.k! < 40 ? 'Asking fewer services is a very good idea. But this page needs all 40.' : 'One percent sounds rare. With 40 of them, somebody is slow all the time.'),
-    end: 'If every service is slow only once in a hundred times, every third page with 40 services is slow, and with 100 services it is 63%. The average shows nothing of this. That is why you look at p99 and p99.9, and why a page should not ask everybody and his brother. Two engineers at Google described it in 2013 as "the tail at scale".',
+    end: 'If every service is slow only once in a hundred times, every third page with 40 services is slow, and with 100 services it is 63%. The average shows nothing of this. That is why you look at p99 and p99.9, and why a page should ask as few services as possible. Two engineers at Google described it in 2013 as "the tail at scale".',
   },
   line: {
     title: 'How long may the line be?',
-    ask: 'For some minutes 600 requests a second come in, but the server only manages 400. The others wait in line. After 2 seconds a customer gives up, and the server does not notice that he is gone. How long may the line be?',
+    ask: 'For some minutes 600 requests a second come in, but the server only manages 400. The others wait in line. After 2 seconds a customer gives up, and the server does not notice it. How long may the line be?',
     dials: [{ id: 'max', text: 'Longest line', min: 0, max: 3000, step: 100, start: 3000 }],
     out: (v) => {
       const wait = v.max! / 400;
@@ -220,7 +220,7 @@ export const DIALS: Record<string, DialTask> = {
     },
     goal: (v) => v.max! > 0 && v.max! / 400 < 2,
     chart: (v) => ({ say: 'To the right: how long the line may be. Up: answers a second that still reach somebody.', lines: [{ tone: 'ok', pts: [[0, 0.8], [0.2666, 0.8], [0.2667, 0], [1, 0]] }], dot: [v.max! / 3000, v.max! / 400 < 2 ? 0.8 : 0] }),
-    tip: (v) => (v.max ? 'Whoever stands at the end has long given up when it is his turn. The server works for nobody.' : 'With no line at all, the server stands idle between two requests. A short one does no harm.'),
+    tip: (v) => (v.max ? 'Whoever stands at the end has given up long before it is their turn. The server works for nobody.' : 'With no line at all, the server stands idle between two requests. A short one does no harm.'),
     end: 'With a long line the server works at full power, but only for people who have left. Nothing is broken, and still nobody gets an answer. So a line needs an end. Whoever does not fit in gets a 503 right away, and 400 a second are served well. That is called load shedding: better two thirds well than all of them too late.',
   },
   night: {
@@ -268,7 +268,7 @@ export const DIALS: Record<string, DialTask> = {
   },
   theirlimit: {
     title: 'Their limit, your night',
-    ask: 'Every night you copy 300,000 products from a partner. He allows 5 requests a second and at most 250 products in one answer. Other programs of yours need 2 of the 5. It has to be done within 10 minutes.',
+    ask: 'Every night you copy 300,000 products from a partner. They allow 5 requests a second and at most 250 products in one answer. Other programs of yours need 2 of the 5. It has to be done within 10 minutes.',
     dials: [{ id: 'size', text: 'Products per request', min: 10, max: 250, step: 10, start: 10 }, { id: 'rate', text: 'Requests a second', min: 1, max: 10, step: 1, start: 10 }],
     out: (v) => {
       const calls = Math.ceil(300_000 / v.size!);
@@ -276,7 +276,7 @@ export const DIALS: Record<string, DialTask> = {
       return [{ text: 'Requests in one night', value: n(calls) }, { text: 'Time', value: s >= 60 ? `${(s / 60).toFixed(1)} min` : ms(s * 1000), ok: s <= 600 }, { text: 'Left for the others', value: `${Math.max(0, 5 - v.rate!)} a second`, ok: v.rate! <= 3 }];
     },
     goal: (v) => v.rate! <= 3 && Math.ceil(300_000 / v.size!) / v.rate! <= 600,
-    tip: (v) => (v.rate! > 5 ? 'He would answer 429 to every second request.' : v.rate! > 3 ? 'Your other programs get nothing any more.' : 'Too slow. What about fewer, bigger requests?'),
+    tip: (v) => (v.rate! > 5 ? 'They would answer 429 to every second request.' : v.rate! > 3 ? 'Your other programs get nothing any more.' : 'Too slow. What about fewer, bigger requests?'),
     end: 'Fewer and bigger requests, and always a bit below the limit. If a 429 comes all the same, read Retry-After and wait that long. The best trick comes last: do not fetch everything, but only what has changed since yesterday. Then 300,000 products become 2,000.',
   },
   sockets: {

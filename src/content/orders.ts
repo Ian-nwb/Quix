@@ -127,8 +127,8 @@ export const ORDERS: Record<string, OrderTask> = {
     title: 'From the thumb of Ana to the phone of Ben',
     ask: 'Ana writes "hi". Ben is connected to another server. What happens, step by step?',
     steps: s(['own', 'The app of Ana gives the message an ID of its own'], ['send', 'It goes over the open connection to the server'], ['save', 'The server saves it, with the next number in this chat'], ['tick', 'The server confirms: Ana sees one tick'], ['find', 'Look up to which server Ben is connected'], ['push', 'That server pushes it to the phone of Ben'], ['seen', 'His phone confirms: Ana sees two ticks']),
-    rules: [r('own', 'send', 'If the connection breaks and she sends it again, nobody can tell that it is the same one.'), r('send', 'save', 'The server does not have it yet.'), r('save', 'tick', 'The tick would promise something that can still get lost.'), r('save', 'push', 'If this server dies now, Ben has a message that does not exist.'), r('find', 'push', 'Nobody knows which server is meant.'), r('push', 'seen', 'His phone cannot confirm what it has not got.')],
-    end: 'The ID from the phone makes repeating harmless, and the number from the server puts everything into order. If Ben is offline, step five finds nobody. Then a push notification goes out, and when he comes back, his app asks: what came after number 4,711?',
+    rules: [r('own', 'send', 'If the connection breaks and she sends it again, nobody can tell that it is the same one.'), r('send', 'save', 'The server does not have it yet.'), r('save', 'tick', 'The tick would promise something that can still get lost.'), r('save', 'push', 'If this server dies now, Ben has a message that does not exist.'), r('find', 'push', 'Nobody knows which server is meant.'), r('push', 'seen', 'The phone cannot confirm what it has not got.')],
+    end: 'The ID from the phone makes repeating harmless, and the number from the server puts everything into order. If Ben is offline, step five finds nobody. Then a push notification goes out, and when Ben comes back, his app asks: what came after number 4,711?',
   },
   upload: {
     title: 'A video of 2 GB',

@@ -12,7 +12,7 @@ export const SQL_BOARD: Board = {
       sql('andor'),
     ], ['SELECT which columns, FROM which table, WHERE which rows.', 'You say what you want, not how to find it. The database works out the way.', 'AND is worked out before OR. Use brackets.', 'Names of tables usually in the plural, keys called id.']),
     chip('sorting', 'In which order?', 'ORDER BY, LIMIT, NULL', [
-      say('Without a wish there is no order', ['A table has no order. If you do not say **ORDER BY**, you get the rows in any order the database finds handy, and tomorrow perhaps in another one.', 'And then there is **NULL**. It does not mean zero, and not an empty text. It means "unknown". So every comparison with it is unknown as well.']),
+      say('Without a wish there is no order', ['A table has no order. If you do not say **ORDER BY**, you get the rows in any order the database finds handy, and tomorrow perhaps in another one.', 'And then there is **NULL**. It does not mean zero, and not an empty text. It means "unknown". So every comparison with it is unknown as well.', '**LIKE** compares a text with a pattern. The sign % stands for "anything at all", so \'%juice%\' finds everything with juice in it.']),
       sql('top3'),
       sql('nulls'),
       sql('like'),
@@ -45,7 +45,7 @@ export const SQL_BOARD: Board = {
       sql('with'),
     ], ['PARTITION BY: who competes with whom. ORDER BY inside OVER: in which order.', 'ROW_NUMBER never gives the same place twice. RANK leaves gaps. DENSE_RANK does not.', 'The best of each group: ROW_NUMBER, and then keep the 1.']),
     chip('writing', 'Change it', 'INSERT, UPDATE, DELETE', [
-      say('There is no undo', ['Reading never breaks anything. An UPDATE without a WHERE hits **every** row, and the database says "OK, 20,000 rows" quite politely.', 'So make it a habit: first write the WHERE as a SELECT and look at the rows. Then BEGIN, change, look again, and only then COMMIT.']),
+      say('There is no undo', ['Reading never breaks anything. An UPDATE without a WHERE hits **every** row, and the database says "OK, 20,000 rows" quite politely.', 'So make it a habit: first write the WHERE as a SELECT and look at the rows. **BEGIN** opens a draft that only you can see. Change, look again, and only then **COMMIT** makes it real. ROLLBACK throws the draft away.']),
       sql('update'),
       sql('delete'),
       sql('upsert'),

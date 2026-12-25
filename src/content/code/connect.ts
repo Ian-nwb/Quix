@@ -218,7 +218,7 @@ fn balance(giver: arr<int>, taker: arr<int>, amount: arr<int>, who: int) -> int
     tests: [[[0, 1, 1], [1, 2, 3], [500, 120, 80], 1], [[0, 1, 1], [1, 2, 3], [500, 120, 80], 2], [[0, 1], [1, 1], [500, 50], 1], [[], [], [], 4], [[0, 1, 2], [1, 2, 1], [500, 200, 50], 1]],
     bugs: [
       { from: 'sum -= amount[i]', to: 'sum += amount[i]', why: 'Money that goes out was added.' },
-      { from: '        if giver[i] == who', to: '        else if giver[i] == who', why: 'Whoever sends money to himself must have as much as before. Here it became more.' },
+      { from: '        if giver[i] == who', to: '        else if giver[i] == who', why: 'Whoever sends money to their own account must have as much as before. Here it became more.' },
     ],
     watch: ['sum'],
     view: [{ list: 'giver', at: ['i'] }, { list: 'taker', at: ['i'] }, { list: 'amount', at: ['i'] }],

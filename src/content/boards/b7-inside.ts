@@ -57,7 +57,7 @@ export const INSIDE_BOARD: Board = {
       lab('lsm'),
     ], ['Fast at writing: Cassandra, RocksDB, ScyllaDB.', 'Deleting means writing a tombstone. The data only goes away at the next merge.', 'B-tree for mixed work, LSM for floods of writes.']),
     chip('migrate', 'Change a running table', 'Migrations', [
-      say('Two versions at the same time', ['During a deploy the old and the new version of your program run side by side for a few minutes. Both have to get along with the table. So you can never simply rename a column.', 'Each change is a small numbered file, a **migration**. It is stored with the code, and it runs the same way everywhere.']),
+      say('Two versions at the same time', ['When a new version goes live (that is a **deploy**), the old and the new one run side by side for a few minutes. Both have to get along with the table. So you can never simply rename a column.', 'Each change is a small numbered file, a **migration**. It is stored with the code, and it runs the same way everywhere.']),
       order('expand'),
     ], ['Expand, copy, switch, contract. Every step works with the version before and after it.', 'On big tables: make indexes CONCURRENTLY, copy in batches, and set a lock_timeout.', 'Never change a migration that has already run. Write a new one.']),
     chip('pool', 'Connections', 'The pool', [

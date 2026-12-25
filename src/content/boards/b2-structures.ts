@@ -1,4 +1,4 @@
-import { boss, chip, fix, lab, outage, say, sort, trace, type Board } from '../types.ts';
+import { dial, boss, chip, fix, lab, outage, say, sort, trace, type Board } from '../types.ts';
 
 export const STRUCTURE_BOARD: Board = {
   id: 'structures',
@@ -6,6 +6,11 @@ export const STRUCTURE_BOARD: Board = {
   sub: 'Ways to keep things, and what each is good at',
   mask: ['#0b6040', '#0d4431'],
   chips: [
+    chip('bigo', 'How work grows', 'Big O', [
+      say('Not how fast, but how it grows', ['A faster computer makes everything twice as fast. A better algorithm can make it a million times faster. So do not ask "how many milliseconds?" but: "what happens when there are ten times as many?"', 'That is what **O** is about. O(n): ten times as much. O(n²): a hundred times as much. O(log n): just a few steps more. Constants are left out, because in the end the growth always wins.'], { f: 'curves' }),
+      lab('growth'),
+      dial('bigo'),
+    ], ['Count the loops: one is O(n), one inside the other is O(n²).', 'Halving again and again is O(log n).', 'If two things come one after the other, the bigger one counts.', 'For a hundred things nearly everything is fast enough. For a million it is not.'], [['O(1)', 'look by key'], ['O(log n)', 'halve it'], ['O(n)', 'look at each once'], ['O(n log n)', 'sort'], ['O(n²)', 'each with each'], ['O(2ⁿ)', 'every combination']]),
     chip('arrays', 'Lists in a row', 'Boxes side by side', [
       say('Same size, side by side', ['An **array** is a row of boxes of the same size. If the first one begins at address 1000 and each has 4 bytes, then number 5 is at 1000 + 5 × 4. No searching, only one multiplication.', 'The price for it: if something has to go into the front, all the others have to move. And when the row is full, a new, longer one has to be found, and everything is copied over.'], { f: 'cells', label: 'Addresses of an array of 4-byte numbers', items: ['17', '4', '23', '8', '42'], subs: ['1000', '1004', '1008', '1012', '1016'], on: [2] }),
       trace('insertAt'),
@@ -69,7 +74,7 @@ export const STRUCTURE_BOARD: Board = {
       fix('height', 0),
     ], ['A rotation changes three arrows and keeps the order from left to right.', 'Balanced trees never get deeper than about 2 log n.', 'TreeMap in Java and std::map in C++ are red-black trees. Databases use a relative with hundreds of children: the B-tree.']),
     chip('heap', 'Heaps', 'Who is most urgent?', [
-      say('Only half sorted, and twice as fast', ['If you always need the smallest one and do not care about the rest, sorting everything is a waste. In a **heap** every parent is only smaller than its children. So the smallest one is on top.', 'And you do not even need arrows. The children of place i are at 2i + 1 and 2i + 2 in a simple array.'], { f: 'cells', label: 'The children of place 1 are at 3 and 4', items: ['2', '5', '3', '9', '6', '8', '7'], on: [1, 3, 4] }),
+      say('Only half sorted, and that is enough', ['If you always need the smallest one and do not care about the rest, sorting everything is a waste. In a **heap** every parent is only smaller than its children. So the smallest one is on top.', 'And you do not even need arrows. The children of place i are at 2i + 1 and 2i + 2 in a simple array.'], { f: 'cells', label: 'The children of place 1 are at 3 and 4', items: ['2', '5', '3', '9', '6', '8', '7'], on: [1, 3, 4] }),
       lab('heap'),
       trace('siftUp'),
       fix('siftDown', 0),

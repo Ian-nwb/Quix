@@ -40,7 +40,7 @@ export const CONNECT_BOARD: Board = {
       trace('csv'),
     ], ['Do not cut CSV at the commas yourself. Use a library.', 'First into a table of its own, then check, then take it over in one go.', 'It must be possible to run it twice.', 'The most important alarm: the file did not come.']),
     chip('intwo', 'Keep two in step', 'CDC and ETL', [
-      say('One truth, many copies', ['The search needs the products, the statistics need the orders, the warehouse needs both. So there are copies. The question is how the changes get there.', 'A database writes every change into a **log** first, you know that from "Inside a database". Others can read along in this log: **change data capture**. Or a job copies everything once a night: extract, transform, load, in short **ETL**.']),
+      say('One truth, many copies', ['The search needs the products, the statistics need the orders, the warehouse needs both. So there are copies. The question is how the changes get there.', 'A database writes every change into a **log** first, the write-ahead log that you know already. Others can read along in this log: **change data capture**. Or a job copies everything once a night: extract, transform, load, in short **ETL**.']),
       sort('twins'),
     ], ['Write down who owns the truth. All the others are copies.', 'CDC sees every change, also those made by hand. It tells you what changed, not why.', 'Never write into two databases one after the other. Write into one, and let the rest follow.']),
     chip('recon', 'Trust, but count', 'Reconciliation', [
@@ -56,7 +56,7 @@ export const CONNECT_BOARD: Board = {
       fix('parked', 0),
     ], ['Try again if it may be better later: timeout, 503, 429.', 'Put it aside if it will never work: broken data, 400, 404.', 'A dead letter queue that nobody looks at is a dustbin. Set an alarm for the first message.', 'After the repair, put the messages back into the normal line.']),
     chip('caller', 'Who is calling?', 'Machine to machine', [
-      say('Programs cannot type a password', ['Your warehouse program calls the shop every minute, at night as well. Some people simply give it the password of a colleague. Then he leaves the company, his account is closed, and the warehouse stands still.', 'A program needs a key of its own, with only the rights it needs. And if it acts for a person, this person has to agree first.']),
+      say('Programs cannot type a password', ['Your warehouse program calls the shop every minute, at night as well. Some people simply give it the password of a colleague. Then this colleague leaves the company, the account is closed, and the warehouse stands still.', 'A program needs a key of its own, with only the rights it needs. And if it acts for a person, this person has to agree first.']),
       sort('caller'),
     ], ['Client credentials: a program logs in as itself.', 'Authorization code: a person allows a program to do something.', 'A different key for each partner, so that you can lock out just one.', 'Two keys may be valid at the same time. Only then can you exchange them without a break.']),
     boss('boss-units', 'Outage: the wrong unit', 'Both sides are sure that they are right', [outage('units')], ['A number without a unit is only half of the information.', 'One real example, all the way through, finds more than a hundred tests with made-up data.', 'If a number looks odd, follow it to the end.']),

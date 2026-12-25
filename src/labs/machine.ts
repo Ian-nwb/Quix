@@ -28,6 +28,33 @@ export const bits = lab<{ goal: number; bits: boolean[] }>({
   end: (s) => `${s.goal} is ${s.goal.toString(2).padStart(8, '0')}. Each switch is worth twice the one to its right. Eight of them are one byte, and a byte can hold 0 to 255.`,
 });
 
+/* ----------------------------------------------------------- below zero */
+
+const worth = (i: number) => (i === 0 ? -128 : 2 ** (7 - i));
+const below = (bits: boolean[]) => bits.reduce((a, b, i) => a + (b ? worth(i) : 0), 0);
+export const signed = lab<{ goal: number; bits: boolean[] }>({
+  id: 'signed',
+  title: 'Switches below zero',
+  start: (r) => ({ goal: pick(r, [-1, -3, -8, -28, -56, -77, -100, -127]), bits: Array(8).fill(false) }),
+  ask: (s) => `The first switch now counts as -128. Make ${s.goal}.`,
+  scene: (s) => ({
+    rows: [{ tight: true, cells: s.bits.map((b, i): Cell => ({ id: `b${i}`, text: b ? '1' : '0', sub: String(worth(i)), tone: b ? (i ? 'on' : 'bad') : undefined })) }],
+    facts: [['Binary', s.bits.map(Number).join('')], ['Sum', String(below(s.bits))], ['Goal', String(s.goal)]],
+  }),
+  right(s) {
+    const want = (s.goal + 256).toString(2).padStart(8, '0');
+    return s.bits.flatMap((b, i) => (b !== (want[i] === '1') ? [`b${i}`] : []));
+  },
+  free: () => true,
+  next(s, id) {
+    const i = Number(id.slice(1));
+    return { ...s, bits: s.bits.map((b, k) => (k === i ? !b : b)) };
+  },
+  why: () => '',
+  done: (s) => below(s.bits) === s.goal,
+  end: (s) => `${s.goal} is ${(s.goal + 256).toString(2).padStart(8, '0')}. First take -128, then add up until it fits. This way of writing is called two's complement, and nearly every computer uses it.`,
+});
+
 /* ------------------------------------------------------------ processor */
 
 interface Cpu {
@@ -414,4 +441,4 @@ export const adder = lab<{ a: number; b: number; n: number; col: number; carry: 
   done: (s) => s.col >= s.n,
   end: (s) => `${s.a} + ${s.b} = ${s.a + s.b}. "Write 1" is exactly true when an odd number of ones meet: an XOR gate. "Carry 1" is true when at least two do: AND and OR gates. A handful of gates for each column, 64 columns in a row, and you have built what adds in every processor.`,
 });
-export const MACHINE = [bits, adder, cpu, scheduler, callStack, pointers, binarySearch, insertionSort, mergeLab, partition];
+export const MACHINE = [bits, signed, adder, cpu, scheduler, callStack, pointers, binarySearch, insertionSort, mergeLab, partition];

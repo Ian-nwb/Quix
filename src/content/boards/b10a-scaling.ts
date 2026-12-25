@@ -26,13 +26,9 @@ export const SCALING_BOARD: Board = {
       system('grow'),
     ], ['Round robin: one after the other. Least connections: the one with the least to do.', 'A health check takes sick servers out.', 'A bigger machine is simple, but it stays alone. If it dies, everything is gone.', 'The balancer itself must not be alone, either.']),
     chip('stateless', 'Nobody may remember anything', 'Stateless servers', [
-      say('The waiter who has your order in his head', ['In a restaurant one waiter remembers what you want. If somebody else comes to your table, you have to start again. If he writes it on a slip in the kitchen, anybody can bring your food.', 'With servers it is the same. Whatever matters must not be in the memory of **one** server. Put it where all of them can find it: into the database, into Redis, or into a signed token that the customer carries along.']),
+      say('The waiter who has your order in his head', ['In a restaurant one waiter remembers what you want. If somebody else comes to your table, you have to start again. If it is on a slip in the kitchen, anybody can bring your food.', 'With servers it is the same. Whatever matters must not be in the memory of **one** server. Put it where all of them can find it: into the database, into Redis, or into a signed token that the customer carries along.']),
       sort('state'),
     ], ['Stateless: every server can answer every request.', 'Sessions into Redis or a token, files into an object storage, jobs into a queue.', '"Sticky sessions" always send a customer to the same server. That is a crutch: if it dies, all its customers are logged out.']),
-    chip('medicine', 'Which medicine helps?', 'Find the narrowest place', [
-      say('A bottle with a narrow neck', ['Turn a bottle of water upside down. How fast it runs out depends on the neck alone. A wider belly changes nothing.', 'In every system one place is the narrowest: the **bottleneck**. Find it first, by measuring and not by guessing. Widen it. Then another place is the narrowest, and you start again.'], { f: 'table', cols: ['What is full?', 'Then look at'], rows: [['Processor of the app servers', 'what do they calculate? more servers'], ['Processor of the database', 'slow queries, missing indexes'], ['Disk of the database', 'memory, copies, a faster disk'], ['Nothing, and still slow', 'who is waiting for whom?']] }),
-      sort('medicine'),
-    ], ['Measure, change one thing, measure again.', 'More of what is already bored changes nothing.', 'The cheap medicine first: index, better query, cache. Then copies, bigger machines, and shards last of all.']),
     chip('hot', 'The database sweats', 'Cache first', [
       say('Look where it hurts', ['The app servers are bored, but the database is at 100%. More app servers would only make it worse, because they ask even more questions.', 'Before you buy a bigger database: do the same questions come up again and again? Then a **cache** takes them away.']),
       system('hot'),
@@ -48,6 +44,10 @@ export const SCALING_BOARD: Board = {
       lab('sharding'),
       system('writes'),
     ], ['Choose the key so that the usual questions only need one shard.', 'Joins and transactions across shards are painful.', 'It is very hard to undo. So do it last, not first.', 'A celebrity can overload a single shard: hot key.']),
+    chip('medicine', 'Which medicine helps?', 'Find the narrowest place', [
+      say('A bottle with a narrow neck', ['Turn a bottle of water upside down. How fast it runs out depends on the neck alone. A wider belly changes nothing.', 'In every system one place is the narrowest: the **bottleneck**. Find it first, by measuring and not by guessing. Widen it. Then another place is the narrowest, and you start again.'], { f: 'table', cols: ['What is full?', 'Then look at'], rows: [['Processor of the app servers', 'what do they calculate? more servers'], ['Processor of the database', 'slow queries, missing indexes'], ['Disk of the database', 'memory, copies, a faster disk'], ['Nothing, and still slow', 'who is waiting for whom?']] }),
+      sort('medicine'),
+    ], ['Measure, change one thing, measure again.', 'More of what is already bored changes nothing.', 'The cheap medicine first: index, better query, cache. Then copies, bigger machines, and shards last of all.']),
     chip('ring', 'Who owns this key?', 'Consistent hashing', [
       say('Do not move everything', ['Key modulo number of servers: that is simple. But if a fourth server comes, nearly all keys move, and your cache is as good as empty.', 'So put servers and keys on a **ring**. A key belongs to the next server clockwise. A new server only takes over a piece from its neighbour.']),
       lab('ring'),
@@ -65,7 +65,7 @@ export const SCALING_BOARD: Board = {
       dial('night'),
     ], ['Start early, stop late. Stopping too fast makes it go up and down all the time.', 'Never fewer than two, or the first failure is an outage.', 'An upper limit protects your wallet.', 'Do not forget the database: fifty new servers bring fifty times their connections.']),
     chip('tail', 'The slowest one counts', 'p50, p95, p99', [
-      say('The average lies', ['Nine requests take 20 ms, one takes 2 seconds. The average is 218 ms, and not one single customer has seen that. So look at **percentiles**: put all times in order, and look at a certain place in the line.', '**p50** is the middle one: half were faster. **p99** means: 99 of 100 were at least this fast. The other one is often your best customer, because he has the most orders.'], { f: 'cells', items: ['14', '15', '15', '16', '18', '20', '22', '25', '40', '1900'], subs: ['', '', '', '', 'p50', '', '', '', 'p90', 'p99'], on: [4, 8, 9], label: 'Ten answers in milliseconds, sorted' }),
+      say('The average lies', ['Nine requests take 20 ms, one takes 2 seconds. The average is 218 ms, and not one single customer has seen that. So look at **percentiles**: put all times in order, and look at a certain place in the line.', '**p50** is the middle one: half were faster. **p99** means: 99 of 100 were at least this fast. The other one is often your best customer, the one with the most orders.'], { f: 'cells', items: ['14', '15', '15', '16', '18', '20', '22', '25', '40', '1900'], subs: ['', '', '', '', 'p50', '', '', '', 'p90', 'p99'], on: [4, 8, 9], label: 'Ten answers in milliseconds, sorted' }),
       trace('percentile'),
       fix('percentile', 1),
       dial('fanout'),
@@ -73,7 +73,7 @@ export const SCALING_BOARD: Board = {
     chip('shed', 'Say no, so that you survive', 'Backpressure and load shedding', [
       say('Too friendly to live', ['Six hundred come, four hundred can be served. If you let all of them in, the line gets longer and longer. After a while everybody waits so long that they give up and try again. Now even more come, and you only work for people who have left.', 'The worst part: this does not end when the wave ends. The repeated requests are enough to keep it going. So say **no** early, clearly and quickly.']),
       dial('line'),
-    ], ['Every line needs an end, and every wait needs a limit.', '503 with Retry-After is an honest answer. A spinner that never stops is not.', 'Throw out the unimportant first: recommendations before the checkout.', 'Backpressure: whoever is overloaded tells the one before him to slow down.', 'A failure that keeps itself alive is called metastable. Repeated requests are its most frequent fuel.']),
+    ], ['Every line needs an end, and every wait needs a limit.', '503 with Retry-After is an honest answer. A spinner that never stops is not.', 'Throw out the unimportant first: recommendations before the checkout.', 'Backpressure: whoever is overloaded tells the one before to slow down.', 'A failure that keeps itself alive is called metastable. Repeated requests are its most frequent fuel.']),
     chip('regions', 'Close to the people', 'Several regions', [
       say('The world is big', ['Your server stands in Virginia, your customer sits in Manila. There and back is more than 27,000 kilometres. Even light needs 137 milliseconds for that in glass fibre, and a page needs several trips.', 'So put copies closer to the people. That is easy for pictures, and hard for everything that has to be decided.']),
       dial('light'),
