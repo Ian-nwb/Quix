@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import type { Chip, Step } from '../content/types.ts';
 import { change, count, getSave, learned } from '../state/save.ts';
@@ -12,9 +12,15 @@ import { OutageStep } from './steps/OutageStep.tsx';
 import { PatchStep } from './steps/PatchStep.tsx';
 import { RaceStep } from './steps/RaceStep.tsx';
 import { DialStep, OrderStep, SortStep } from './steps/Small.tsx';
-import { GuardStep, IndexStep, SqlStep } from './steps/SqlSteps.tsx';
 import { SystemStep } from './steps/SystemStep.tsx';
 import { TraceStep } from './steps/TraceStep.tsx';
+
+
+// Databases are big. They are only loaded when somebody needs one.
+const SqlStep = lazy(() => import('./steps/SqlSteps.tsx').then((m) => ({ default: m.SqlStep })));
+const IndexStep = lazy(() => import('./steps/SqlSteps.tsx').then((m) => ({ default: m.IndexStep })));
+const GuardStep = lazy(() => import('./steps/SqlSteps.tsx').then((m) => ({ default: m.GuardStep })));
+const WordsStep = lazy(() => import('./steps/WordsStep.tsx').then((m) => ({ default: m.WordsStep })));
 
 export function StepView({ step, seed, onDone }: { step: Step; seed: number; onDone: (clean: boolean) => void }) {
   const p = { seed, onDone };
@@ -61,13 +67,22 @@ export function StepView({ step, seed, onDone }: { step: Step; seed: number; onD
       return <SystemStep id={step.id} {...p} />;
     case 'outage':
       return <OutageStep id={step.id} {...p} />;
+    case 'mongo':
+    case 'redis':
+      return <WordsStep kind={step.t} id={step.id} {...p} />;
     case 'patch':
       return <PatchStep id={step.id} {...p} />;
   }
 }
 
+/** Everything on a board has the colour of its solder mask. */
+export function paint(mask?: [string, string]): React.CSSProperties | undefined {
+  if (!mask) return undefined;
+  const m = mask[document.documentElement.dataset.theme === 'night' ? 1 : 0];
+  return { '--mask': m, '--mask-2': `color-mix(in srgb, ${m} 84%, white)`, '--mask-3': `color-mix(in srgb, ${m} 74%, black)`, '--silk-2': `color-mix(in srgb, #f3f7ff 76%, ${m})` } as React.CSSProperties;
+}
 /** Runs through steps one after another. Lessons, rounds and free practice all use it. */
-export function Player({ steps, title, from = 0, seed, onStep, onEnd, onClose, finish }: { steps: Step[]; title: string; from?: number; seed: number; onStep?: (i: number) => void; onEnd: (clean: boolean[]) => void; onClose: () => void; finish: string }) {
+export function Player({ steps, title, from = 0, seed, onStep, onEnd, onClose, finish, mask }: { steps: Step[]; title: string; from?: number; seed: number; onStep?: (i: number) => void; onEnd: (clean: boolean[]) => void; onClose: () => void; finish: string; mask?: [string, string] }) {
   const [i, setI] = useState(from);
   const [ok, setOk] = useState<Record<number, boolean>>({});
   const body = useRef<HTMLDivElement>(null);
@@ -88,7 +103,7 @@ export function Player({ steps, title, from = 0, seed, onStep, onEnd, onClose, f
     onStep?.(i + 1);
   };
   return (
-    <div className="lesson" role="dialog" aria-label={title}>
+    <div className="lesson" role="dialog" aria-label={title} style={paint(mask)}>
       <div className="lesson-top">
         <button className="iconbtn" aria-label="Close" onClick={onClose}>
           <Icon name="close" />
@@ -124,17 +139,18 @@ export function Player({ steps, title, from = 0, seed, onStep, onEnd, onClose, f
   );
 }
 
-export function Lesson({ chip, onClose, onPower }: { chip: Chip; onClose: () => void; onPower: () => void }) {
+export function Lesson({ chip, mask, onClose, onPower }: { chip: Chip; mask?: [string, string]; onClose: () => void; onPower: () => void }) {
   const [seed] = useState(() => Math.floor(Math.random() * 1e6));
   const [end, setEnd] = useState<boolean | null>(null);
   const from = useMemo(() => Math.min(getSave().open[chip.id] ?? 0, chip.steps.length - 1), [chip]);
-  if (end !== null) return <Powered chip={chip} clean={end} onClose={onPower} />;
+  if (end !== null) return <Powered chip={chip} mask={mask} clean={end} onClose={onPower} />;
   return (
     <Player
       steps={chip.steps}
       title={chip.title}
       from={from}
       seed={seed}
+      mask={mask}
       finish="Power it on"
       onStep={(i) => change((s) => ({ open: { ...s.open, [chip.id]: i } }))}
       onClose={onClose}
@@ -149,7 +165,7 @@ export function Lesson({ chip, onClose, onPower }: { chip: Chip; onClose: () => 
 }
 
 /** The chip lights up, and shows its datasheet. */
-function Powered({ chip, clean, onClose }: { chip: Chip; clean: boolean; onClose: () => void }) {
+function Powered({ chip, mask, clean, onClose }: { chip: Chip; mask?: [string, string]; clean: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -161,7 +177,7 @@ function Powered({ chip, clean, onClose }: { chip: Chip; clean: boolean; onClose
     return () => void t.kill();
   }, []);
   return (
-    <div className="lesson" ref={ref}>
+    <div className="lesson" ref={ref} style={paint(mask)}>
       <div className="view">
         <div className="scroll">
           <div className="wrap">

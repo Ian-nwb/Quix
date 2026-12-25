@@ -2,8 +2,10 @@ import { useState } from 'react';
 import type { Play } from '../App.tsx';
 import { FUNS } from '../content/code/index.ts';
 import { LEVELS } from '../content/levels.ts';
+import { MONGO_TASKS } from '../content/mongo.ts';
 import { OUTAGES } from '../content/outages.ts';
 import { RACES } from '../content/races.ts';
+import { REDIS_TASKS } from '../content/redis.ts';
 import { GUARD_TASKS, INDEX_TASKS, SQL_TASKS } from '../content/sql.ts';
 import type { Step } from '../content/types.ts';
 import { GATES } from '../engines/gate.ts';
@@ -22,6 +24,8 @@ const SHELVES: Shelf[] = [
   { name: 'Labs', say: 'Be the machine yourself', items: LABS.map((l) => ({ title: l.title, step: { t: 'lab', id: l.id } })) },
   { name: 'The gate', say: 'Answer requests with the right status code', items: GATES.map((g) => ({ title: g.title, step: { t: 'gate', id: g.id } })) },
   { name: 'SQL', say: 'Queries, indexes and rules on a real database', items: [...SQL_TASKS.map((t) => ({ title: t.title, step: { t: 'sql', id: t.id } as Step })), ...INDEX_TASKS.map((t) => ({ title: t.title, step: { t: 'index', id: t.id } as Step })), ...GUARD_TASKS.map((t) => ({ title: t.title, step: { t: 'guard', id: t.id } as Step }))] },
+  { name: 'MongoDB', say: 'Documents and pipelines', items: MONGO_TASKS.map((t) => ({ title: t.title, step: { t: 'mongo', id: t.id } })) },
+  { name: 'Redis', say: 'Commands for caches, locks, limits and lines', items: REDIS_TASKS.map((t) => ({ title: t.title, step: { t: 'redis', id: t.id } })) },
   { name: 'Races', say: 'Find the order that breaks it, then the cure', items: RACES.map((t) => ({ title: t.title, step: { t: 'race', id: t.id } })) },
   { name: 'Load tests', say: 'Build a system that survives', items: LEVELS.map((t) => ({ title: t.title, step: { t: 'system', id: t.id } })) },
   { name: 'Outages', say: 'Find the cause while the clock is running', items: OUTAGES.map((t) => ({ title: t.title, step: { t: 'outage', id: t.id } })) },

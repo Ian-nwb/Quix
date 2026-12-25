@@ -368,4 +368,50 @@ export const partition = lab<Part>({
   done: (s) => s.i >= s.a.length,
   end: (s) => `${s.a[s.wall]} now stands where it will stand for ever. Quicksort does the same again with the left part and with the right part.`,
 });
-export const MACHINE = [bits, cpu, scheduler, callStack, pointers, binarySearch, insertionSort, mergeLab, partition];
+/* ---------------------------------------------------------------- adder */
+
+export const adder = lab<{ a: number; b: number; n: number; col: number; carry: number; out: string }>({
+  id: 'adder',
+  title: 'Add like a processor',
+  start(r) {
+    const n = 5;
+    // Without a single carry it would be boring.
+    for (;;) {
+      const [a, b] = [int(r, 5, 31), int(r, 5, 31)];
+      if ((a & b) !== 0) return { a, b, n, col: 0, carry: 0, out: '' };
+    }
+  },
+  ask(s) {
+    const [x, y] = [(s.a >> s.col) & 1, (s.b >> s.col) & 1];
+    return `The marked column: ${x} + ${y}${s.carry ? ', and 1 carried over' : ''}. What do you write down, and what do you carry to the left?`;
+  },
+  scene(s) {
+    const row = (v: number, label: string) => ({ label, tight: true, cells: Array.from({ length: s.n + 1 }, (_, i): Cell => ({ text: i === 0 ? '' : String((v >> (s.n - i)) & 1), tone: s.n - i === s.col ? 'gold' : undefined })) });
+    return {
+      rows: [
+        { label: 'Carried', tight: true, cells: Array.from({ length: s.n + 1 }, (_, i): Cell => ({ text: s.n - i === s.col && s.carry ? '1' : '', tone: s.n - i === s.col && s.carry ? 'wait' : 'dim' })) },
+        row(s.a, `${s.a}`),
+        row(s.b, `+ ${s.b}`),
+        { label: 'Result', tight: true, cells: Array.from({ length: s.n + 1 }, (_, i): Cell => ({ text: s.out.padStart(s.n + 1, ' ')[i]!.trim(), tone: s.out.padStart(s.n + 1, ' ')[i] !== ' ' ? 'ok' : undefined })) },
+      ],
+      buttons: s.col >= s.n ? [] : [{ id: '00', text: 'Write 0, carry 0' }, { id: '10', text: 'Write 1, carry 0' }, { id: '01', text: 'Write 0, carry 1' }, { id: '11', text: 'Write 1, carry 1' }],
+    };
+  },
+  right(s) {
+    const sum = ((s.a >> s.col) & 1) + ((s.b >> s.col) & 1) + s.carry;
+    return [`${sum % 2}${sum >> 1}`];
+  },
+  next(s, id) {
+    const carry = Number(id[1]);
+    const col = s.col + 1;
+    const out = id[0] + s.out;
+    return { ...s, col, carry, out: col === s.n ? carry + out : out };
+  },
+  why(s) {
+    const sum = ((s.a >> s.col) & 1) + ((s.b >> s.col) & 1) + s.carry;
+    return `Together that is ${sum}. In binary ${sum} is written ${sum.toString(2)}: the right digit stays here, ${sum > 1 ? 'the left one moves on' : 'and nothing moves on'}.`;
+  },
+  done: (s) => s.col >= s.n,
+  end: (s) => `${s.a} + ${s.b} = ${s.a + s.b}. "Write 1" is exactly true when an odd number of ones meet: an XOR gate. "Carry 1" is true when at least two do: AND and OR gates. A handful of gates for each column, 64 columns in a row, and you have built what adds in every processor.`,
+});
+export const MACHINE = [bits, adder, cpu, scheduler, callStack, pointers, binarySearch, insertionSort, mergeLab, partition];

@@ -1,9 +1,20 @@
 import type { Save } from '../state/save.ts';
 import { MACHINE_BOARD } from './boards/b1-machine.ts';
+import { STRUCTURE_BOARD } from './boards/b2-structures.ts';
+import { ALGORITHM_BOARD } from './boards/b3-algorithms.ts';
+import { NETWORK_BOARD } from './boards/b4-network.ts';
+import { API_BOARD } from './boards/b5-apis.ts';
+import { SQL_BOARD } from './boards/b6-sql.ts';
+import { INSIDE_BOARD } from './boards/b7-inside.ts';
+import { CACHE_BOARD } from './boards/b8-caching.ts';
+import { TOGETHER_BOARD } from './boards/b9-together.ts';
+import { DESIGN_BOARD } from './boards/b10-design.ts';
+import { ARCHITECTURE_BOARD } from './boards/b11-architecture.ts';
+import { RUNNING_BOARD } from './boards/b12-running.ts';
 import type { Board, Chip, Step } from './types.ts';
 
-/** From zero up to running a system. After that come the language and the framework. */
-export const BOARDS: Board[] = [MACHINE_BOARD];
+/** From zero up to running a system. After that come the language, the framework and the interview. */
+export const BOARDS: Board[] = [MACHINE_BOARD, STRUCTURE_BOARD, ALGORITHM_BOARD, NETWORK_BOARD, API_BOARD, SQL_BOARD, INSIDE_BOARD, CACHE_BOARD, TOGETHER_BOARD, DESIGN_BOARD, ARCHITECTURE_BOARD, RUNNING_BOARD];
 export const CHIPS: Chip[] = BOARDS.flatMap((b) => b.chips);
 
 /** The whole way of one person, with the tracks that they have picked. */

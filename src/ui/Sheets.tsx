@@ -33,6 +33,8 @@ const KIND: Record<Step['t'], string> = {
   dial: 'work it out',
   system: 'build a system',
   outage: 'end an outage',
+  mongo: 'repair a MongoDB query',
+  redis: 'repair Redis commands',
   patch: 'repair real code',
 };
 export const inside = (c: Chip): string => [...new Set(c.steps.filter((s) => s.t !== 'say').map((s) => KIND[s.t]))].join(', ');
@@ -84,7 +86,7 @@ export function Rack({ boards, at, onClose, onShow, onPlay }: { boards: Board[];
       const r = replays(c);
       return r[Math.floor(Math.random() * r.length)]!;
     });
-    onPlay({ title: b.title, steps: picks, finish: 'Done', onEnd: (ok) => ok.forEach((x, i) => x && learned(left[i]!.id, true)) });
+    onPlay({ title: b.title, steps: picks, finish: 'Done', mask: b.mask, onEnd: (ok) => ok.forEach((x, i) => x && learned(left[i]!.id, true)) });
   };
   return (
     <Bottom label="All boards" onClose={onClose}>

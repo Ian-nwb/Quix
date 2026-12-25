@@ -348,4 +348,149 @@ export const jwt = lab<Jwt>({
   end: () => 'First the algorithm and the signature, then the time, then whom it is for, then what the person may do. A JWT is signed, not secret: never put a password into it. And you cannot call it back, so let it live only for minutes.',
 });
 
-export const SYSTEMS = [ringLab, quorum, raft, kafka, idempotency, sharding, jwt];
+/* ------------------------------------------------------- state machine */
+
+type State = 'new' | 'paid' | 'packed' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
+const GO: Record<State, Record<string, State>> = {
+  new: { pay: 'paid', cancel: 'cancelled' },
+  paid: { pack: 'packed', cancel: 'refunded' },
+  packed: { ship: 'shipped', cancel: 'refunded' },
+  shipped: { arrive: 'delivered' },
+  delivered: { back: 'refunded' },
+  cancelled: {},
+  refunded: {},
+};
+const EVENT: Record<string, string> = { pay: 'The payment arrives.', cancel: 'The customer cancels.', pack: 'The warehouse says: packed.', ship: 'The rider takes the parcel.', arrive: 'The rider says: delivered.', back: 'The customer sends it back.' };
+export const states = lab<{ at: State; events: string[]; i: number }>({
+  id: 'states',
+  title: 'The life of an order',
+  start(r) {
+    const events: string[] = [];
+    let at: State = 'new';
+    const way = pick(r, [['pay', 'pack', 'ship', 'arrive', 'back'], ['pay', 'pack', 'ship', 'arrive'], ['pay', 'pack', 'cancel'], ['pay', 'cancel']]);
+    for (const e of way) {
+      const wrong = Object.keys(EVENT).filter((x) => !GO[at][x]);
+      if (r() < 0.65) events.push(pick(r, wrong));
+      events.push(e);
+      at = GO[at][e]!;
+    }
+    events.push(pick(r, Object.keys(EVENT).filter((x) => !GO[at][x])));
+    return { at: 'new', events, i: 0 };
+  },
+  ask: (s) => `${EVENT[s.events[s.i]!]} The order is "${s.at}". Which state comes next, or do you refuse?`,
+  scene(s) {
+    const n = (id: State, x: number, y: number) => ({ id, x, y, text: id, shape: 'box' as const, tone: id === s.at ? ('gold' as const) : undefined });
+    return {
+      h: 66,
+      nodes: [n('new', 13, 8), n('paid', 50, 8), n('packed', 86, 8), n('shipped', 86, 33), n('delivered', 84, 58), n('refunded', 48, 33), n('cancelled', 13, 33)],
+      edges: Object.entries(GO).flatMap(([a, to]) => Object.values(to).map((b) => ({ a, b, arrow: true, tone: a === s.at ? ('on' as const) : undefined }))),
+      buttons: s.i < s.events.length ? [{ id: 'refuse', text: 'Refuse it, the order stays as it is' }] : [],
+    };
+  },
+  right: (s) => [GO[s.at][s.events[s.i]!] ?? 'refuse'],
+  next: (s, id) => ({ ...s, i: s.i + 1, at: id === 'refuse' ? s.at : (id as State) }),
+  why(s, id) {
+    const e = s.events[s.i]!;
+    const to = GO[s.at][e];
+    if (id === 'refuse') return `An order that is "${s.at}" may do that. Follow the arrows that start there.`;
+    if (!to) return `No arrow for this event starts at "${s.at}". ${e === 'pay' ? 'The same message has probably come twice.' : 'Somebody is too late, or something is going wrong.'} Refuse it.`;
+    return `The event fits, but it leads somewhere else. Follow the arrow from "${s.at}".`;
+  },
+  done: (s) => s.i >= s.events.length,
+  end: () => 'That is a state machine: a list of states, and for each one the events that are allowed. Without it you would find "if paid and not shipped and not cancelled" in twenty places, and one of them would be wrong. In a database, one line does it: UPDATE orders SET state = \'shipped\' WHERE id = 7 AND state = \'packed\'. If no row changes, refuse.',
+});
+
+/* ------------------------------------------------------ the caretaker */
+
+type Pod = 'ok' | 'sick' | 'old';
+export const keeper = lab<{ want: number; pods: Pod[]; i: number; news: string; list: number[] }>({
+  id: 'keeper',
+  title: 'You are Kubernetes',
+  start(r) {
+    return { want: 3, pods: ['ok', 'ok'], i: 0, news: 'Somebody has just written into the file: 3 copies, please.', list: Array.from({ length: 12 }, () => Math.floor(r() * 1000)) };
+  },
+  ask: (s) => `${s.news} You compare what should be with what is. What do you do?`,
+  scene: (s) => ({
+    facts: [['Should be', `${s.want} healthy, new version`], ['Is', `${s.pods.filter((p) => p === 'ok').length} healthy`]],
+    rows: [{ label: 'Running copies', cells: s.pods.map((p) => ({ text: p === 'old' ? 'v1' : 'v2', sub: p === 'sick' ? 'no answer' : p === 'old' ? 'old' : 'healthy', tone: p === 'ok' ? 'ok' : p === 'sick' ? 'bad' : 'wait' })) }],
+    buttons: [{ id: 'start', text: 'Start one' }, { id: 'stop', text: 'Stop one' }, { id: 'swap', text: 'Replace the sick one' }, { id: 'new', text: 'Swap an old one for a new one' }, { id: 'wait', text: 'Do nothing' }],
+  }),
+  right(s) {
+    if (s.pods.includes('sick')) return ['swap'];
+    if (s.pods.length < s.want) return ['start'];
+    if (s.pods.length > s.want) return ['stop'];
+    if (s.pods.includes('old')) return ['new'];
+    return ['wait'];
+  },
+  next(s, id) {
+    let pods = [...s.pods];
+    let news = 'You look again a few seconds later.';
+    let want = s.want;
+    if (id === 'swap') pods[pods.indexOf('sick')] = 'ok';
+    if (id === 'start') pods.push('ok');
+    if (id === 'stop') pods.pop();
+    if (id === 'new') pods[pods.indexOf('old')] = 'ok';
+    const calm = !pods.includes('sick') && !pods.includes('old') && pods.length === want;
+    if (calm && id !== 'wait') news = 'Now it fits.';
+    else if (calm) {
+      const n = s.list[s.i]! % 4;
+      if (n === 0) (pods[s.list[s.i]! % pods.length] = 'sick'), (news = 'One copy no longer answers the health check.');
+      else if (n === 1) pods.pop(), (news = 'A machine has lost its power, and one copy is gone with it.');
+      else if (n === 2) pods = pods.map(() => 'old' as Pod), (news = 'Somebody wants a new version. Everything that runs is old now.');
+      else (want = want === 3 ? 4 : 3), (news = `The file has changed: ${want} copies.`);
+    }
+    return { ...s, pods, want, news, i: s.i + 1 };
+  },
+  why(s) {
+    if (s.pods.includes('sick')) return 'One of them does not answer any more. A sick copy is thrown away and replaced. Nobody nurses it.';
+    if (s.pods.length !== s.want) return `There should be ${s.want}, and there are ${s.pods.length}.`;
+    if (s.pods.includes('old')) return 'The number is right, but some still run the old version. One after the other, so that the store stays open.';
+    return 'What should be and what is are the same. Then there is nothing to do.';
+  },
+  done: (s) => s.i >= 11,
+  end: () => 'That is all there is to it, over and over: look at what should be, look at what is, take one step closer. You do not tell Kubernetes what to do. You tell it how things should be. If a machine dies at night, it notices, and you can read about it in the morning.',
+});
+
+/* ------------------------------------------------------------- search */
+
+const SHELF = ['brown rice, two kilos', 'rice crackers with cheese', 'mango juice, fresh', 'coffee and cheese set', 'fresh brown eggs', 'mango and rice dessert'];
+const QUERIES = [['rice', 'brown'], ['mango', 'fresh'], ['rice', 'cheese'], ['brown', 'fresh'], ['mango', 'rice']];
+interface Search {
+  q: string[];
+  step: number;
+  lists: number[][];
+}
+const belongs = (s: Search): number[] => SHELF.flatMap((t, i) => ((s.step < 2 ? [s.q[s.step]!] : s.q).every((w) => t.includes(w)) ? [i] : []));
+export const inverted = lab<Search>({
+  id: 'inverted',
+  title: 'How a search engine finds it',
+  start: (r) => ({ q: pick(r, QUERIES), step: 0, lists: [[], [], []] }),
+  ask: (s) => (s.step < 2 ? `Build the list for "${s.q[s.step]}": tap every product that contains it, then "List is complete".` : `Somebody searches "${s.q.join(' ')}". Only look at the two lists: which numbers are in both? Then "List is complete".`),
+  scene(s) {
+    const cur = s.lists[s.step] ?? [];
+    return {
+      rows: [
+        ...SHELF.map((t, i) => ({ cells: [{ id: s.step < 2 ? `d${i}` : undefined, text: `${i + 1}: ${t}`, tone: s.step < 2 && cur.includes(i) ? ('gold' as const) : s.step > 2 && s.lists[2]!.includes(i) ? ('ok' as const) : undefined }] })),
+        ...s.q.map((w, k) => ({ label: `"${w}"`, cells: s.lists[k]!.length ? s.lists[k]!.map((d) => ({ id: s.step === 2 ? `d${d}` : undefined, text: String(d + 1), tone: s.step === 2 && cur.includes(d) ? ('gold' as const) : undefined })) : [{ text: 'empty', tone: 'dim' as const }] })),
+      ],
+      buttons: s.step < 3 ? [{ id: 'ok', text: 'List is complete' }] : [],
+    };
+  },
+  right(s) {
+    const want = belongs(s);
+    const cur = s.lists[s.step] ?? [];
+    const left = [...want.filter((d) => !cur.includes(d)), ...cur.filter((d) => !want.includes(d))].map((d) => `d${d}`);
+    return left.length ? left : ['ok'];
+  },
+  free: (_, id) => id !== 'ok',
+  next(s, id) {
+    if (id === 'ok') return { ...s, step: s.step + 1 };
+    const d = Number(id.slice(1));
+    return { ...s, lists: s.lists.map((l, k) => (k !== s.step ? l : l.includes(d) ? l.filter((x) => x !== d) : [...l, d].sort((a, b) => a - b))) };
+  },
+  why: (s) => (s.step < 2 ? `Not yet. Read all six again and look for "${s.q[s.step]}".` : 'Not yet. A number only counts if it is in both lists.'),
+  done: (s) => s.step > 2,
+  end: () => 'An inverted index: not "what is in this text?" but "in which texts is this word?". The lists are made while saving, so searching only means comparing short lists. That is how Elasticsearch, Lucene and the full text search of PostgreSQL work. On top come word endings, typing errors, and the question of which hit is the best.',
+});
+
+export const SYSTEMS = [keeper, inverted, states, ringLab, quorum, raft, kafka, idempotency, sharding, jwt];

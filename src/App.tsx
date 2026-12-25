@@ -17,6 +17,7 @@ export interface Play {
   title: string;
   steps: Step[];
   finish: string;
+  mask?: [string, string];
   onEnd?: (clean: boolean[]) => void;
 }
 type Tab = 'board' | 'rounds' | 'bench' | 'notes';
@@ -67,6 +68,7 @@ export function App() {
       title: c.title,
       steps: replays(c),
       finish: 'Done',
+      mask: boards.find((b) => b.chips.includes(c))?.mask,
       onEnd: (r) => learned(c.id, r.every(Boolean)),
     });
   const show = (id: string) => (setAt(Math.max(0, boards.findIndex((b) => b.id === id))), setSheet(null), setTab('board'));
@@ -130,6 +132,7 @@ export function App() {
         <Lesson
           key={lesson.id}
           chip={lesson}
+          mask={boards.find((b) => b.chips.includes(lesson))?.mask}
           onClose={() => setLesson(null)}
           onPower={() => {
             setLesson(null);
@@ -142,6 +145,7 @@ export function App() {
       {run && (
         <Player
           key={run.seed}
+          mask={run.mask}
           steps={run.steps}
           title={run.title}
           seed={run.seed}

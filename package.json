@@ -19,6 +19,7 @@
     "@capacitor/core": "^9.2.1",
     "@fontsource-variable/recursive": "^5.2.0",
     "gsap": "^3.15.1",
+    "mingo": "^7.2.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sql.js": "^1.13.0",

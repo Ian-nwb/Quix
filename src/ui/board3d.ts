@@ -40,7 +40,7 @@ const GAP = 3.05;
 const SIDE = 1.72;
 const WIDE = 7.5;
 /** Where the camera stands when the upper edge of the board is just below the title. */
-const TOP = 2.75;
+const TOP = 3.2;
 
 export class Board3D {
   private renderer: WebGLRenderer;

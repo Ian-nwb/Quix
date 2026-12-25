@@ -79,16 +79,16 @@ export const DIALS: Record<string, DialTask> = {
   },
   bcrypt: {
     title: 'Slow on purpose',
-    ask: 'Every step more doubles the work for one password hash. A login may take at most 250 ms. A thief with the stolen table and 1,000 fast processors should need more than a year for ten billion guesses.',
+    ask: 'Every step more doubles the work for one password hash. A login may take at most 250 ms. A thief with the stolen table and 1,000 fast processors should need more than a week for ten billion guesses.',
     dials: [{ id: 'cost', text: 'Cost', min: 4, max: 16, step: 1, start: 4 }],
     out: (v) => {
       const one = 0.05 * 2 ** v.cost!;
       const days = (1e10 * (one / 1000)) / 1000 / 86_400;
-      return [{ text: 'One login', value: ms(one), ok: one <= 250 }, { text: 'The thief needs', value: days < 1 ? `${(days * 24).toFixed(1)} hours` : days < 365 ? `${Math.round(days)} days` : `${(days / 365).toFixed(1)} years`, ok: days > 1 }];
+      return [{ text: 'One login', value: ms(one), ok: one <= 250 }, { text: 'The thief needs', value: days < 1 ? `${(days * 24).toFixed(1)} hours` : days < 365 ? `${Math.round(days)} days` : `${(days / 365).toFixed(1)} years`, ok: days > 7 }];
     },
     goal: (v) => {
       const one = 0.05 * 2 ** v.cost!;
-      return one <= 250 && one >= 100;
+      return one <= 250 && (1e10 * (one / 1000)) / 1000 / 86_400 > 7;
     },
     tip: (v) => (0.05 * 2 ** v.cost! > 250 ? 'Too slow for your customers.' : 'You do not notice 200 ms once. The thief notices it ten billion times.'),
     end: 'For passwords you want a hash that is slow and salted: Argon2id, scrypt or bcrypt. SHA-256 is made to be fast, and that is exactly wrong here. The salt makes sure that two equal passwords do not look equal.',
@@ -144,5 +144,18 @@ export const DIALS: Record<string, DialTask> = {
     goal: (v) => v.w! + v.r! > 5 && v.w! <= 4 && v.r! <= 4,
     tip: (v) => (v.w! + v.r! <= 5 ? 'A read could meet only copies that missed the write. The two groups have to overlap.' : 'If all five have to answer, one failure stops everything.'),
     end: 'W + R > N. With 3 and 3 both sides can lose two copies. With W = 4 and R = 2, reads get faster and writes more fragile. Cassandra and Dynamo let you choose this for every single query.',
+  },
+  short: {
+    title: 'How long is a short link?',
+    ask: 'The code uses 62 signs: a to z, A to Z, 0 to 9. You make 5 million links a day, for ten years. So that nobody finds links by guessing, at most one in a hundred possible codes should be in use. How short can it be?',
+    dials: [{ id: 'len', text: 'Signs in the code', min: 4, max: 11, step: 1, start: 4 }],
+    out: (v) => {
+      const all = 62 ** v.len!;
+      const used = (5e6 * 365 * 10) / all;
+      return [{ text: 'Possible codes', value: all >= 1e15 ? `${(all / 1e15).toFixed(0)} quadrillion` : all >= 1e12 ? `${(all / 1e12).toFixed(1)} trillion` : n(all) }, { text: 'In use after ten years', value: used > 1 ? 'more than there are' : `${(used * 100).toFixed(used < 0.001 ? 4 : 1)}%`, ok: used <= 0.01 }, { text: 'Easy to type', value: v.len! <= 7 ? 'yes' : 'longer than needed', ok: v.len! <= 7 }];
+    },
+    goal: (v) => (5e6 * 365 * 10) / 62 ** v.len! <= 0.01 && v.len! <= 7,
+    tip: (v) => (v.len! > 7 ? 'It works, but one sign less would do as well.' : 'Each additional sign makes 62 times as many codes.'),
+    end: '18 billion links and 3.5 trillion codes: seven signs are enough. Exponential growth is often the enemy, but here it works for you. The code itself comes from a counter that is written in base 62, or from chance with a look whether it is taken.',
   },
 };

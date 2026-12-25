@@ -16,6 +16,8 @@ export type Step =
   | { t: 'dial'; id: string }
   | { t: 'system'; id: string }
   | { t: 'outage'; id: string }
+  | { t: 'mongo'; id: string }
+  | { t: 'redis'; id: string }
   | { t: 'patch'; id: string };
 
 export interface Chip {
@@ -58,6 +60,8 @@ export const sort = make('sort');
 export const dial = make('dial');
 export const system = make('system');
 export const outage = make('outage');
+export const mongo = make('mongo');
+export const redis = make('redis');
 export const patch = make('patch');
 /** Without a bug number a new bug is made up. */
 export const fix = (id: string, bug?: number): Step => ({ t: 'fix', id, bug });
