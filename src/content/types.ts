@@ -1,4 +1,5 @@
 import type { Fig } from '../ui/Fig.tsx';
+import type { Topic } from './interview/types.ts';
 
 export type Step =
   | { t: 'say'; h: string; p: string[]; fig?: Fig }
@@ -18,7 +19,10 @@ export type Step =
   | { t: 'outage'; id: string }
   | { t: 'mongo'; id: string }
   | { t: 'redis'; id: string }
-  | { t: 'patch'; id: string };
+  | { t: 'patch'; id: string }
+  /** Interview questions, answered aloud. */
+  | { t: 'ask'; topics: Topic[]; n: number }
+  | { t: 'report' };
 
 export interface Chip {
   id: string;
@@ -42,7 +46,7 @@ export interface Board {
 }
 
 export const say = (h: string, p: string | string[], fig?: Fig): Step => ({ t: 'say', h, p: [p].flat(), fig });
-type Kind = Exclude<Step['t'], 'say' | 'fix'>;
+type Kind = Exclude<Step['t'], 'say' | 'fix' | 'ask' | 'report'>;
 const make =
   <K extends Kind>(t: K) =>
   (id: string): Step =>

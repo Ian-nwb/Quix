@@ -5,12 +5,14 @@ import { change, count, getSave, learned } from '../state/save.ts';
 import { Arrive, Icon, Text } from './bits.tsx';
 import { Figure } from './Fig.tsx';
 import { play } from './sound.ts';
+import { AskStep } from './steps/AskStep.tsx';
 import { FixStep } from './steps/FixStep.tsx';
 import { GateStep } from './steps/GateStep.tsx';
 import { LabStep } from './steps/LabStep.tsx';
 import { OutageStep } from './steps/OutageStep.tsx';
 import { PatchStep } from './steps/PatchStep.tsx';
 import { RaceStep } from './steps/RaceStep.tsx';
+import { ReportStep } from './steps/ReportStep.tsx';
 import { DialStep, OrderStep, SortStep } from './steps/Small.tsx';
 import { SystemStep } from './steps/SystemStep.tsx';
 import { TraceStep } from './steps/TraceStep.tsx';
@@ -22,7 +24,7 @@ const IndexStep = lazy(() => import('./steps/SqlSteps.tsx').then((m) => ({ defau
 const GuardStep = lazy(() => import('./steps/SqlSteps.tsx').then((m) => ({ default: m.GuardStep })));
 const WordsStep = lazy(() => import('./steps/WordsStep.tsx').then((m) => ({ default: m.WordsStep })));
 
-export function StepView({ step, seed, onDone }: { step: Step; seed: number; onDone: (clean: boolean) => void }) {
+export function StepView({ step, seed, onDone, all = [], ok = {} }: { step: Step; seed: number; onDone: (clean: boolean) => void; all?: Step[]; ok?: Record<number, boolean> }) {
   const p = { seed, onDone };
   switch (step.t) {
     case 'say':
@@ -72,6 +74,10 @@ export function StepView({ step, seed, onDone }: { step: Step; seed: number; onD
       return <WordsStep kind={step.t} id={step.id} {...p} />;
     case 'patch':
       return <PatchStep id={step.id} {...p} />;
+    case 'ask':
+      return <AskStep topics={step.topics} n={step.n} {...p} />;
+    case 'report':
+      return <ReportStep steps={all} ok={ok} {...p} />;
   }
 }
 
@@ -121,7 +127,7 @@ export function Player({ steps, title, from = 0, seed, onStep, onEnd, onClose, f
         <div className="scroll" ref={body}>
           <div className="wrap" ref={wrap} key={i}>
             <Suspense>
-              <StepView step={s} seed={seed + i * 101} onDone={(clean) => (setOk((o) => (i in o ? o : { ...o, [i]: clean })), count(s.t))} />
+              <StepView step={s} seed={seed + i * 101} all={steps} ok={ok} onDone={(clean) => (setOk((o) => (i in o ? o : { ...o, [i]: clean })), count(s.t))} />
             </Suspense>
           </div>
         </div>

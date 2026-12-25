@@ -7,6 +7,9 @@ import { OUTAGES } from '../content/outages.ts';
 import { RACES } from '../content/races.ts';
 import { REDIS_TASKS } from '../content/redis.ts';
 import { GUARD_TASKS, INDEX_TASKS, SQL_TASKS } from '../content/sql.ts';
+import { TOPICS, type Topic } from '../content/interview/index.ts';
+import { FRAMES, LANG_PATCHES } from '../content/tracks/index.ts';
+import { LANGS } from '../lang/print.ts';
 import type { Step } from '../content/types.ts';
 import { GATES } from '../engines/gate.ts';
 import { LABS } from '../labs/index.ts';
@@ -28,6 +31,8 @@ const SHELVES: Shelf[] = [
   { name: 'Redis', say: 'Commands for caches, locks, limits and lines', items: REDIS_TASKS.map((t) => ({ title: t.title, step: { t: 'redis', id: t.id } })) },
   { name: 'Races', say: 'Find the order that breaks it, then the cure', items: RACES.map((t) => ({ title: t.title, step: { t: 'race', id: t.id } })) },
   { name: 'Load tests', say: 'Build a system that survives', items: LEVELS.map((t) => ({ title: t.title, step: { t: 'system', id: t.id } })) },
+  { name: 'Real code', say: 'Seven languages and eleven frameworks', items: [...Object.entries(LANG_PATCHES).flatMap(([l, list]) => list.map((p) => ({ title: `${LANGS.find((x) => x.id === l)!.name}: ${p.title}`, step: { t: 'patch', id: p.id } as Step }))), ...FRAMES.flatMap((f) => f.patches.map((p) => ({ title: `${f.name}: ${p.title}`, step: { t: 'patch', id: p.id } as Step })))] },
+  { name: 'Interview questions', say: 'Answer out loud, then see what counts', items: (Object.keys(TOPICS) as Topic[]).map((t) => ({ title: TOPICS[t], step: { t: 'ask', topics: [t], n: 3 } })) },
   { name: 'Outages', say: 'Find the cause while the clock is running', items: OUTAGES.map((t) => ({ title: t.title, step: { t: 'outage', id: t.id } })) },
 ];
 
@@ -56,7 +61,7 @@ export function Bench({ onPlay }: { onPlay: (p: Play) => void }) {
                 Surprise me
               </button>
               {s.items.map((x) => (
-                <button key={x.step.t + (x.step as { id: string }).id} className="pickrow" onClick={() => go(x)}>
+                <button key={x.step.t + x.title} className="pickrow" onClick={() => go(x)}>
                   {x.title}
                 </button>
               ))}

@@ -8,7 +8,7 @@ import { Bench } from './ui/Bench.tsx';
 import { Lesson, Player } from './ui/Lesson.tsx';
 import { Notes } from './ui/Notes.tsx';
 import { Rounds } from './ui/Rounds.tsx';
-import { ChipSheet, Rack, Settings } from './ui/Sheets.tsx';
+import { ChipSheet, Choose, Rack, Settings } from './ui/Sheets.tsx';
 import { Intro } from './ui/Intro.tsx';
 
 const BoardMap = lazy(() => import('./ui/Map.tsx').then((m) => ({ default: m.BoardMap })));
@@ -41,7 +41,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>('board');
   const [lesson, setLesson] = useState<Chip | null>(null);
   const [run, setRun] = useState<(Play & { seed: number }) | null>(null);
-  const [sheet, setSheet] = useState<Chip | 'rack' | 'settings' | null>(null);
+  const [sheet, setSheet] = useState<Chip | 'rack' | 'settings' | 'choose' | null>(null);
   const [sys, setSys] = useState(dark.matches);
   const boards = useMemo(() => boardsOf(save), [save.track, save.frame]);
   const next = nextChip(save);
@@ -71,7 +71,8 @@ export function App() {
       mask: boards.find((b) => b.chips.includes(c))?.mask,
       onEnd: (r) => learned(c.id, r.every(Boolean)),
     });
-  const show = (id: string) => (setAt(Math.max(0, boards.findIndex((b) => b.id === id))), setSheet(null), setTab('board'));
+  // The list may have changed a moment ago, so it is read anew.
+  const show = (id: string) => (setAt(Math.max(0, boardsOf(getSave()).findIndex((b) => b.id === id))), setSheet(null), setTab('board'));
   const swipe = (d: number) => setAt(Math.max(0, Math.min(boards.length - 1, at + d)));
   const busy = !!lesson || !!run;
   const here = board.chips.filter((c) => save.chips[c.id]).length;
@@ -101,9 +102,16 @@ export function App() {
           </header>
           {goal && (
             <div className="map-go">
-              <button className="btn wide" onClick={() => start(goal)} data-go-on>
-                {save.open[goal.id] ? 'Go on with' : 'Next'}: {goal.title}
-              </button>
+              {/* All concepts are on: now it is time to choose. */}
+              {!save.track && goal.id.startsWith('iv-') ? (
+                <button className="btn wide" onClick={() => setSheet('choose')} data-choose>
+                  Choose your language
+                </button>
+              ) : (
+                <button className="btn wide" onClick={() => start(goal)} data-go-on>
+                  {save.open[goal.id] ? 'Go on with' : 'Next'}: {goal.title}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -157,7 +165,8 @@ export function App() {
           }}
         />
       )}
-      {sheet === 'rack' && <Rack boards={boards} at={board.id} onClose={() => setSheet(null)} onShow={show} onPlay={play} />}
+      {sheet === 'rack' && <Rack boards={boards} at={board.id} onClose={() => setSheet(null)} onShow={show} onPlay={play} onChoose={() => setSheet('choose')} />}
+      {sheet === 'choose' && <Choose onClose={() => setSheet(null)} onShow={show} />}
       {sheet === 'settings' && <Settings onClose={() => setSheet(null)} />}
       {sheet && typeof sheet === 'object' && <ChipSheet chip={sheet} onClose={() => setSheet(null)} onStart={start} onProve={prove} />}
     </>

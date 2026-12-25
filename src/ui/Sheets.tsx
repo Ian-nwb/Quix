@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { replays, type Board, type Chip, type Step } from '../content/index.ts';
 import type { Play } from '../App.tsx';
 import { change, charge, forget, fromText, isDue, learned, toText, uptime, useSave } from '../state/save.ts';
 import { Icon, Led, Text } from './bits.tsx';
 import { Sheet } from './Lesson.tsx';
+import { LANG_BOARDS } from '../content/tracks/boards-lang.ts';
+import { FRAMES, type Real } from '../content/tracks/index.ts';
 
 export function Bottom({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -36,6 +38,8 @@ const KIND: Record<Step['t'], string> = {
   mongo: 'repair a MongoDB query',
   redis: 'repair Redis commands',
   patch: 'repair real code',
+  ask: 'answer questions out loud',
+  report: 'get a verdict',
 };
 export const inside = (c: Chip): string => [...new Set(c.steps.filter((s) => s.t !== 'say').map((s) => KIND[s.t]))].join(', ');
 
@@ -78,7 +82,54 @@ export function ChipSheet({ chip, onClose, onStart, onProve }: { chip: Chip; onC
   );
 }
 
-export function Rack({ boards, at, onClose, onShow, onPlay }: { boards: Board[]; at: string; onClose: () => void; onShow: (id: string) => void; onPlay: (p: Play) => void }) {
+/** After the concepts: one language, then one framework. */
+export function Choose({ onClose, onShow }: { onClose: () => void; onShow: (id: string) => void }) {
+  const save = useSave();
+  const pickLang = (id: Real) => change(() => ({ track: id, lang: id, frame: null }));
+  const frames = FRAMES.filter((f) => f.lang === save.track);
+  return (
+    <Bottom label="Your language" onClose={onClose}>
+      <div className="stack">
+        <div>
+          <h2 style={{ fontSize: 25 }}>Your language</h2>
+          <p className="small muted">You can change your mind at any time. What you have learned stays.</p>
+        </div>
+        <div className="stack" style={{ gap: 7 }}>
+          {(Object.keys(LANG_BOARDS) as Real[]).map((id) => (
+            <button key={id} className="item" style={{ background: 'var(--paper-2)', boxShadow: save.track === id ? '0 0 0 2.5px var(--gold)' : undefined }} aria-pressed={save.track === id} onClick={() => pickLang(id)} data-lang={id}>
+              <span className="grow">
+                <b>{LANG_BOARDS[id].title}</b>
+                <br />
+                <span className="small muted">{LANG_BOARDS[id].sub}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        {save.track && (
+          <>
+            <h2 style={{ fontSize: 25 }}>Then a framework</h2>
+            <div className="stack" style={{ gap: 7 }}>
+              {frames.map((f) => (
+                <button key={f.id} className="item" style={{ background: 'var(--paper-2)', boxShadow: save.frame === f.id ? '0 0 0 2.5px var(--gold)' : undefined }} aria-pressed={save.frame === f.id} onClick={() => change(() => ({ frame: f.id }))} data-frame={f.id}>
+                  <span className="grow">
+                    <b>{f.name}</b>
+                    <br />
+                    <span className="small muted">{f.say}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button className="btn wide" onClick={() => onShow(LANG_BOARDS[save.track as Real].id)} data-go-track>
+              To the board of {LANG_BOARDS[save.track as Real].title}
+            </button>
+          </>
+        )}
+      </div>
+    </Bottom>
+  );
+}
+
+export function Rack({ boards, at, onClose, onShow, onPlay, onChoose }: { boards: Board[]; at: string; onClose: () => void; onShow: (id: string) => void; onPlay: (p: Play) => void; onChoose: () => void }) {
   const save = useSave();
   const prove = (b: Board) => {
     const left = b.chips.filter((c) => !save.chips[c.id] && replays(c).length);
@@ -95,8 +146,20 @@ export function Rack({ boards, at, onClose, onShow, onPlay }: { boards: Board[];
         <p className="small muted">They build on each other, but nothing is locked. Start wherever you like.</p>
         {boards.map((b) => {
           const on = b.chips.filter((c) => save.chips[c.id]).length;
+          const choice = b.id === 'interview' && (
+            <button className="item" style={{ background: 'var(--paper-2)' }} onClick={onChoose} data-choose>
+              <span className="grow">
+                <b>{save.track ? 'Change your language or framework' : 'Choose your language and framework'}</b>
+                <br />
+                <span className="small muted">Go, Java, TypeScript, Python, C#, PHP or Rust</span>
+              </span>
+              <Icon name="next" size={20} />
+            </button>
+          );
           return (
-            <div key={b.id} className="item" style={b.id === at ? { boxShadow: '0 0 0 2.5px var(--gold)' } : { background: 'var(--paper-2)' }}>
+            <Fragment key={b.id}>
+            {choice}
+            <div className="item" style={b.id === at ? { boxShadow: '0 0 0 2.5px var(--gold)' } : { background: 'var(--paper-2)' }}>
               <button className="grow" style={{ textAlign: 'left' }} onClick={() => onShow(b.id)} data-board={b.id}>
                 <b>{b.title}</b>
                 <br />
@@ -105,13 +168,14 @@ export function Rack({ boards, at, onClose, onShow, onPlay }: { boards: Board[];
                   <i style={{ width: `${b.chips.length ? (on / b.chips.length) * 100 : 0}%` }} />
                 </span>
               </button>
-              {on < b.chips.length && b.chips.length > 0 && (
+              {on < b.chips.length && b.id !== 'interview' && (
                 <button className="link small" onClick={() => prove(b)} aria-label={`${b.title}: prove that you know it`}>
                   Prove it
                 </button>
               )}
               {on > 0 && on === b.chips.length && <Led on="ok" />}
             </div>
+            </Fragment>
           );
         })}
         <p className="small muted">"Prove it" gives you one exercise from each chip that is still off. What you solve without help is switched on.</p>

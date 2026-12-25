@@ -11,6 +11,10 @@ import { TOGETHER_BOARD } from './boards/b9-together.ts';
 import { DESIGN_BOARD } from './boards/b10-design.ts';
 import { ARCHITECTURE_BOARD } from './boards/b11-architecture.ts';
 import { RUNNING_BOARD } from './boards/b12-running.ts';
+import { INTERVIEW_BOARD } from './boards/b13-interview.ts';
+import { LANG_BOARDS } from './tracks/boards-lang.ts';
+import { FRAME_BOARDS } from './tracks/boards-web.ts';
+import type { Real } from './tracks/index.ts';
 import type { Board, Chip, Step } from './types.ts';
 
 /** From zero up to running a system. After that come the language, the framework and the interview. */
@@ -18,8 +22,10 @@ export const BOARDS: Board[] = [MACHINE_BOARD, STRUCTURE_BOARD, ALGORITHM_BOARD,
 export const CHIPS: Chip[] = BOARDS.flatMap((b) => b.chips);
 
 /** The whole way of one person, with the tracks that they have picked. */
-export const boardsOf = (_s: Save): Board[] => BOARDS;
+export const boardsOf = (s: Pick<Save, 'track' | 'frame'>): Board[] => [...BOARDS, ...(s.track ? [LANG_BOARDS[s.track as Real]] : []), ...(s.frame ? [FRAME_BOARDS[s.frame]!] : []), INTERVIEW_BOARD];
+/** All that there is, also the tracks that nobody has picked. */
+export const ALL_BOARDS: Board[] = [...BOARDS, ...Object.values(LANG_BOARDS), ...Object.values(FRAME_BOARDS), INTERVIEW_BOARD];
 
 /** The parts of a lesson that can be done again with new numbers. */
-export const replays = (c: Chip): Step[] => c.steps.filter((s) => s.t !== 'say').map((s) => (s.t === 'fix' ? { t: 'fix', id: s.id } : s));
+export const replays = (c: Chip): Step[] => c.steps.filter((s) => s.t !== 'say' && s.t !== 'report').map((s) => (s.t === 'fix' ? { t: 'fix', id: s.id } : s));
 export type { Board, Chip, Step } from './types.ts';

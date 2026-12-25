@@ -23,8 +23,10 @@ export interface Save {
   days: string[];
   met: boolean;
   counts: Record<string, number>;
+  /** Interview questions: which part of the answer was said, from 0 to 1. */
+  asked: Record<string, number>;
 }
-const EMPTY: Save = { v: 1, chips: {}, open: {}, lang: 'plain', theme: 'auto', sound: true, track: null, frame: null, days: [], met: false, counts: {} };
+const EMPTY: Save = { v: 1, chips: {}, open: {}, lang: 'plain', theme: 'auto', sound: true, track: null, frame: null, days: [], met: false, counts: {}, asked: {} };
 const KEY = 'quix';
 const DAY = 86_400_000;
 /** Days until something comes back. */
