@@ -1,4 +1,4 @@
-import { int, lab, pick, shuffle, type Cell, type Edge, type Node, type Row } from './lab.ts';
+import { int, lab, pick, shuffle, type Cell, type Edge, type Node, type Row, type Scene } from './lab.ts';
 
 /* --------------------------------------------------------- truth table */
 
@@ -104,6 +104,31 @@ interface Huff {
   tree: Record<string, [string, string]>;
   count: Record<string, number>;
 }
+/** The letters of a tree with their codes: 0 for each step to the left, 1 for each to the right. */
+const codes = (s: Huff, id: string, c = ''): [string, string][] => {
+  const t = s.tree[id];
+  return t ? [...codes(s, t[0], `${c}0`), ...codes(s, t[1], `${c}1`)] : [[id, c]];
+};
+/** Everything that is tied together so far, drawn as trees next to each other. */
+function forest(s: Huff): Pick<Scene, 'nodes' | 'edges' | 'h'> {
+  const nodes: Node[] = [];
+  const edges: Edge[] = [];
+  const roots = s.open.filter((o) => s.tree[o.id]);
+  const leaves = roots.reduce((a, o) => a + o.id.length, 0);
+  if (!leaves) return {};
+  let k = 0;
+  let deep = 0;
+  const place = (id: string, d: number): number => {
+    deep = Math.max(deep, d);
+    const t = s.tree[id];
+    const x = t ? (place(t[0], d + 1) + place(t[1], d + 1)) / 2 : ((k++ + 0.5) / leaves) * 100;
+    nodes.push({ id, x, y: 8 + d * 17, text: t ? String([...id].reduce((a, c) => a + s.count[c]!, 0)) : id, tone: t ? undefined : 'ok' });
+    if (t) edges.push({ a: id, b: t[0], text: '0' }, { a: id, b: t[1], text: '1' });
+    return x;
+  };
+  for (const o of roots) place(o.id, 0);
+  return { nodes, edges, h: 16 + deep * 17 };
+}
 export const huffman = lab<Huff>({
   id: 'huffman',
   title: 'Short codes for frequent letters',
@@ -111,15 +136,19 @@ export const huffman = lab<Huff>({
     const [text, count] = pick(r, [
       ['banana bread', { a: 4, b: 2, n: 2, r: 1, e: 1, d: 1 }],
       ['mississippi', { i: 4, s: 4, p: 2, m: 1 }],
-      ['coffee', { f: 2, e: 2, c: 1, o: 1 }],
+      ['tennessee', { e: 4, n: 2, s: 2, t: 1 }],
       ['abracadabra', { a: 5, b: 2, r: 2, c: 1, d: 1 }],
     ] as [string, Record<string, number>][]);
     return { text, open: shuffle(r, Object.entries(count)).map(([id, n]) => ({ id, n })), first: null, tree: {}, count };
   },
   ask: (s) => (s.first ? 'And the second rarest? The two are tied together, and count as one from now on.' : 'Tap the rarest one. If several are equally rare, any of them will do.'),
   scene: (s) => ({
-    rows: [{ label: 'How often each one occurs', cells: s.open.map((o): Cell => ({ id: o.id, text: o.id, sub: String(o.n), tone: o.id === s.first ? 'gold' : o.id.length > 1 ? 'on' : undefined })) }],
-    facts: [['Text', s.text], ['Tied together so far', String(Object.keys(s.tree).length)]],
+    ...forest(s),
+    rows:
+      s.open.length === 1
+        ? [{ label: 'Down from the top: left is 0, right is 1', cells: codes(s, s.open[0]!.id).map(([c, code]): Cell => ({ text: c, sub: code, tone: 'ok' })) }]
+        : [{ label: 'How often each one occurs', cells: s.open.map((o): Cell => ({ id: o.id, text: o.id, sub: String(o.n), tone: o.id === s.first ? 'gold' : s.tree[o.id] ? 'on' : undefined })) }],
+    facts: [['Text', s.text]],
   }),
   right(s) {
     const rest = s.open.filter((o) => o.id !== s.first);
@@ -132,21 +161,12 @@ export const huffman = lab<Huff>({
     const n = s.open.filter((o) => o.id === a || o.id === b).reduce((x, o) => x + o.n, 0);
     return { ...s, first: null, open: [...s.open.filter((o) => o.id !== a && o.id !== b), { id: a + b, n }], tree: { ...s.tree, [a + b]: [a, b] } };
   },
-  why: (s, id) => (id === s.first ? 'You have that one in your hand already.' : 'There is a rarer one. Look at the small numbers.'),
+  why: (s, id) => (id === s.first ? 'You have that one in your hand already.' : s.open.some((o) => o.id === id) ? 'There is a rarer one. Look at the small numbers.' : 'That one is tied up already. Only the whole group counts now.'),
   done: (s) => s.open.length === 1,
   end(s) {
-    const code: Record<string, string> = {};
-    const walk = (id: string, c: string) => {
-      const t = s.tree[id];
-      if (!t) return void (code[id] = c || '0');
-      walk(t[0], `${c}0`);
-      walk(t[1], `${c}1`);
-    };
-    walk(s.open[0]!.id, '');
-    const bits = Object.entries(code).reduce((a, [k, c]) => a + c.length * s.count[k]!, 0);
+    const bits = codes(s, s.open[0]!.id).reduce((a, [c, code]) => a + code.length * s.count[c]!, 0);
     const all = Object.values(s.count).reduce((a, b) => a + b, 0);
-    const list = Object.entries(code).sort((a, b) => a[1].length - b[1].length || a[0].localeCompare(b[0]));
-    return `The codes: ${list.map(([k, c]) => `${k} = ${c}`).join(', ')}. ${all} letters in ${bits} bits instead of ${all * 8}. No code is the beginning of another one, so nobody needs a gap in between. ZIP, PNG and JPEG use this idea.`;
+    return `${all} letters in ${bits} bits. With a whole byte for each it would be ${all * 8}. The frequent letters hang near the top, so their codes are short. And no code is the beginning of another one, so nobody needs a gap in between. ZIP, PNG and JPEG use this idea.`;
   },
 });
 
@@ -370,7 +390,7 @@ export const bisect = lab<Bisect>({
   },
   scene(s) {
     const [g, b] = range(s);
-    const cell = (k: number): Cell => ({ id: `c${k}`, text: String(k), sub: k <= g ? 'good' : k >= b ? 'bad' : '?', tone: k <= g ? 'ok' : k >= b ? 'bad' : undefined });
+    const cell = (k: number): Cell => ({ id: `c${k}`, text: String(k), sub: k <= g ? 'ok' : k >= b ? 'bad' : '?', tone: k <= g ? 'ok' : k >= b ? 'bad' : undefined });
     return {
       rows: [{ label: 'Commits, from Monday …', tight: true, cells: Array.from({ length: 8 }, (_, i) => cell(i + 1)) }, { label: '… to today', tight: true, cells: Array.from({ length: 8 }, (_, i) => cell(i + 9)) }],
       facts: [['Tests so far', String(Object.keys(s.seen).length)], ['Time', `${Object.keys(s.seen).length * 10} min`]],
