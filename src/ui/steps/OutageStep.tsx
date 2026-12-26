@@ -56,7 +56,7 @@ export function OutageStep({ id, seed, onDone }: PlayProps & { id: string }) {
         <p>{o.call}</p>
         <div>
           <div className="row apart small">
-            <span>Requests that fail</span>
+            <span>{o.gauge ?? 'Requests that fail'}</span>
             <b className="mono">{fixed ? 0 : o.pain}%</b>
           </div>
           <div className="bar" style={{ marginTop: 4 }}>

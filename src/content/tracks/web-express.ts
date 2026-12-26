@@ -44,7 +44,7 @@ const auth = (req, res, next) => {
 app.get("/health", (req, res) => res.json({ ok: true }));
 «¦*app.use(auth);»
 app.get("/me", (req, res) => res.json({ name: "Ana" }));
-`), 'Middleware runs in the order in which it stands there. Whatever comes before app.use(auth) is open. And each one has to do exactly one of two things: answer, or call next(). If it does neither, the customer waits for ever.', [['GET /health'], ['GET /me'], ['GET /me', undefined, { authorization: 'Bearer mango' }]]),
+`), 'Middleware runs in the order in which it stands there. Whatever comes before app.use(auth) is open. And each one has to do exactly one of two things: answer, or call next(). If it does neither, the customer waits forever.', [['GET /health'], ['GET /me'], ['GET /me', undefined, { authorization: 'Bearer mango' }]]),
   patch('express.error', 'One place for all errors', 'Sold out is a 409 with the reason. Everything else is a 500 that gives nothing away.', start(`
 class SoldOut extends Error {
   status = 409;

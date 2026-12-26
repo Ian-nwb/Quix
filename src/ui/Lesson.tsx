@@ -81,7 +81,7 @@ export function StepView({ step, seed, onDone, all = [], ok = {} }: { step: Step
   }
 }
 
-/** Everything on a board has the colour of its solder mask. */
+/** Everything on a board has the color of its solder mask. */
 export function paint(mask?: [string, string]): React.CSSProperties | undefined {
   if (!mask) return undefined;
   const m = mask[document.documentElement.dataset.theme === 'night' ? 1 : 0];

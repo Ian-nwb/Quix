@@ -31,15 +31,17 @@ The selection was checked against these lists:
 | Algorithms | binary search | dynamic programming |
 | The network | packets | HTTP, TLS, CORS, WebSocket |
 | Backend APIs | the life of a request | OAuth, rate limits, idempotency |
+| The big ideas | true and false | key exchange, P and NP, the halting problem |
 | Databases: asking | SELECT | window functions, MongoDB pipelines |
 | Databases: inside | pages on the disk | isolation, write-ahead log, LSM trees |
 | Caching | hits and misses | stampedes, Redis |
 | At the same time | one plus one is one | Kafka, outbox, fencing |
 | Scaling | requests per second | sharding, autoscaling, p99, regions |
 | System design | seven steps | feed, chat, wallet, tickets, a 12.12 sale |
+| Good code | names | SOLID, design patterns, refactoring, Git |
 | Architecture | coupling | ports and adapters, sagas |
 | Connecting systems | files, calls, messages | change data capture, reconciliation |
-| Running it | Git | Kubernetes, SLOs, incidents |
+| Running it | settings | Kubernetes, SLOs, incidents |
 
 **Languages and frameworks.** The seven languages are the ones that backends are mostly written in. Express, ASP.NET Core and Spring Boot are among the most used backend frameworks in the [Stack Overflow survey of 2024](https://survey.stackoverflow.co/2024/technology). For Python there is FastAPI, because it is made for APIs, although Flask and Django are used more in that survey. Laravel, NestJS, Gin, Fiber, Axum and Actix Web are common choices in their languages, and Elysia is there for Bun.
 
@@ -53,9 +55,18 @@ The selection was checked against these lists:
 - The curve in "Full is too full" is the M/M/1 model, the simplest model of a line. Real servers bend at a different place, but they all bend.
 - "The slowest one counts" follows Dean and Barroso, *The Tail at Scale*, Communications of the ACM, 2013. With 100 services that are each slow once in 100 times, 63% of the pages are slow.
 - Overloads that keep themselves alive: Bronson and others, *Metastable Failures in Distributed Systems*, HotOS 2021, and Huang and others, *Metastable Failures in the Wild*, OSDI 2022. Repeated requests are the most frequent reason.
-- Distances and light: 200,000 km per second in glass fibre, distances along the surface of the earth.
+- Distances and light: 200,000 km per second in glass fiber, distances along the surface of the earth.
 
-**The outages.** Every board ends with one. The stories are set in a made-up store, but each is modelled on something that happened:
+**The big ideas.**
+
+- Alan Turing, *On Computable Numbers*, 1936, for what no program can do.
+- Richard Hamming, *Error Detecting and Error Correcting Codes*, 1950, and David Huffman, *A Method for the Construction of Minimum-Redundancy Codes*, 1952. In both labs you do by hand what they describe. The one about the flipped bit uses a simpler code than Hamming's.
+- Whitfield Diffie and Martin Hellman, *New Directions in Cryptography*, 1976. The lab uses 5 and 23, real connections use numbers with hundreds of digits or elliptic curves.
+- Agrawal, Kayal and Saxena, *PRIMES is in P*, 2002, for the question whether a number is a prime.
+
+**Good code.** *Design Patterns* by Gamma, Helm, Johnson and Vlissides, 1994. *Refactoring* by Martin Fowler. The five rules behind SOLID were collected by Robert C. Martin. [Semantic Versioning](https://semver.org) for the three numbers of a version.
+
+**The outages.** Every board ends with one. The stories are set in a made-up store, but each is modeled on something that happened:
 
 | In the game | What happened | Source |
 | --- | --- | --- |
@@ -70,6 +81,8 @@ The selection was checked against these lists:
 | Waiting for a free line | GitHub, March 2022 | [GitHub](https://github.blog/news-insights/company-news/an-update-on-recent-service-disruptions/) |
 | The first Monday | Slack, January 4, 2021 | [Slack Engineering](https://slack.engineering/slacks-outage-on-january-4th-2021/) |
 | Too many friends | Amazon Kinesis, November 25, 2020 | [AWS](https://aws.amazon.com/message/11201/) |
+| The number that only falls | The index of the Vancouver Stock Exchange, January 1982 to November 1983 | The Wall Street Journal, November 8, 1983, and The Toronto Star, November 29, 1983 |
+| Eleven lines | npm and left-pad, March 22, 2016 | [npm](https://blog.npmjs.org/post/141577284765/kik-left-pad-and-npm) |
 | The wrong unit | Mars Climate Orbiter, September 23, 1999 | [Mishap Investigation Board](https://llis.nasa.gov/llis_lib/pdf/1009464main1_0641-mr.pdf) |
 | Five backups, and none of them works | GitLab, January 31, 2017 | [GitLab](https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/) |
 | Seven new, one old | Knight Capital, August 1, 2012 | US SEC order of 2013, [Doug Seven](https://dougseven.com/2014/04/17/knightmare-a-devops-cautionary-tale/) |

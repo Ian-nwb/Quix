@@ -49,7 +49,7 @@ export const SCALING_BOARD: Board = {
       sort('medicine'),
     ], ['Measure, change one thing, measure again.', 'More of what is already bored changes nothing.', 'The cheap medicine first: index, better query, cache. Then copies, bigger machines, and shards last of all.']),
     chip('ring', 'Who owns this key?', 'Consistent hashing', [
-      say('Do not move everything', ['Key modulo number of servers: that is simple. But if a fourth server comes, nearly all keys move, and your cache is as good as empty.', 'So put servers and keys on a **ring**. A key belongs to the next server clockwise. A new server only takes over a piece from its neighbour.']),
+      say('Do not move everything', ['Key modulo number of servers: that is simple. But if a fourth server comes, nearly all keys move, and your cache is as good as empty.', 'So put servers and keys on a **ring**. A key belongs to the next server clockwise. A new server only takes over a piece from its neighbor.']),
       lab('ring'),
       fix('ring', 0),
     ], ['A new server only moves about 1/n of the keys.', 'Each server gets many places on the ring, so that it is shared out evenly.', 'Used in Cassandra, DynamoDB and in many caches.']),
@@ -75,7 +75,7 @@ export const SCALING_BOARD: Board = {
       dial('line'),
     ], ['Every line needs an end, and every wait needs a limit.', '503 with Retry-After is an honest answer. A spinner that never stops is not.', 'Throw out the unimportant first: recommendations before the checkout.', 'Backpressure: whoever is overloaded tells the one before to slow down.', 'A failure that keeps itself alive is called metastable. Repeated requests are its most frequent fuel.']),
     chip('regions', 'Close to the people', 'Several regions', [
-      say('The world is big', ['Your server stands in Virginia, your customer sits in Manila. There and back is more than 27,000 kilometres. Even light needs 137 milliseconds for that in glass fibre, and a page needs several trips.', 'So put copies closer to the people. That is easy for pictures, and hard for everything that has to be decided.']),
+      say('The world is big', ['Your server stands in Virginia, your customer sits in Manila. There and back is more than 27,000 kilometers. Even light needs 137 milliseconds for that in glass fiber, and a page needs several trips.', 'So put copies closer to the people. That is easy for pictures, and hard for everything that has to be decided.']),
       dial('light'),
       sort('places'),
     ], ['One region with several data centers is enough for most.', 'Active and passive: the second region only waits. Active and active: both work, and both have to agree.', 'DNS or a common address leads people to the nearest region.', 'Practice the switch. A second region that was never used will not work when you need it.'], [['Manila to Singapore and back', 'at least 24 ms'], ['Manila to Frankfurt and back', 'at least 103 ms'], ['Manila to Virginia and back', 'at least 137 ms']]),

@@ -5,6 +5,12 @@ const n = (x: number) => (x >= 1e9 ? `${(x / 1e9).toFixed(1)} billion` : x >= 1e
 const ms = (x: number) => (x >= 1000 ? `${(x / 1000).toFixed(1)} s` : `${x < 10 ? x.toFixed(1) : Math.round(x)} ms`);
 
 const curve = (f: (x: number) => number): [number, number][] => Array.from({ length: 81 }, (_, i) => [i / 80, Math.max(0, Math.min(1, f(i / 80)))]);
+/** How likely it is that two of k are equal, if there are d possibilities. */
+const same = (k: number, d: number): number => {
+  let p = 1;
+  for (let i = 1; i < k; i++) p *= 1 - i / d;
+  return 1 - p;
+};
 const PLACES: [string, number][] = [['Manila', 20], ['Singapore', 2400], ['Tokyo', 3000], ['Sydney', 6300], ['Frankfurt', 10_300], ['Virginia', 13_700]];
 
 export const DIALS: Record<string, DialTask> = {
@@ -254,7 +260,7 @@ export const DIALS: Record<string, DialTask> = {
     },
     goal: (v) => v.place! > 1 && ((2 * PLACES[v.place! - 1]![1]) / 200) * v.trips! + 40 < 200,
     tip: (v) => (v.place === 1 ? 'There is no big data center of your cloud provider in Manila. Which one is near?' : v.place! > 3 ? 'Even with the fewest trips it is too far away.' : 'Close enough. Now go there less often.'),
-    end: 'In glass fibre, light covers about 200 km per millisecond, and nobody can sell you a faster one. Real cables take detours, so count on one and a half to two times as much. That leaves two ways: be closer, or go there less often. Fewer trips means keeping connections open, TLS 1.3 or HTTP/3, and asking for everything at once instead of one after the other.',
+    end: 'In glass fiber, light covers about 200 km per millisecond, and nobody can sell you a faster one. Real cables take detours, so count on one and a half to two times as much. That leaves two ways: be closer, or go there less often. Fewer trips means keeping connections open, TLS 1.3 or HTTP/3, and asking for everything at once instead of one after the other.',
   },
   wires: {
     title: 'Each with each?',
@@ -291,5 +297,58 @@ export const DIALS: Record<string, DialTask> = {
     goal: (v) => v.servers === 3,
     tip: (v) => (v.servers! < 3 ? 'It has to be enough even if one is missing.' : 'That works. Does one less do it, too?'),
     end: 'Open connections cost memory, even if nobody says a word. And if one of the three dies, 67,000 phones connect again in the same second. So let each of them wait for a random moment first. On a release it is the same: take the servers out one by one, and slowly.',
+  },
+  birthday: {
+    title: 'The same birthday',
+    ask: 'How many people do you need, until it is more likely than not that two of them have the same birthday? Guess first, then turn.',
+    dials: [{ id: 'k', text: 'People in the room', min: 2, max: 80, step: 1, start: 6 }],
+    out: (v) => {
+      const p = same(v.k!, 365);
+      return [{ text: 'Pairs that can match', value: n((v.k! * (v.k! - 1)) / 2) }, { text: 'Two with the same birthday', value: `${(p * 100).toFixed(1)}%`, ok: p > 0.5 }];
+    },
+    goal: (v) => v.k === 23,
+    chart: (v) => ({ say: 'To the right: people, up to 80. Up: how likely it is. The dashed line is one half.', lines: [{ tone: 'gold', pts: curve((x) => same(x * 80, 365)) }, { tone: 'dim', pts: [[0, 0.5], [1, 0.5]] }], dot: [v.k! / 80, same(v.k!, 365)] }),
+    tip: (v) => (v.k! < 23 ? 'Still less than half.' : 'Yes, but fewer are enough already.'),
+    end: '23. Most people guess 180. It is not about your birthday, but about any two: 23 people are 253 pairs. The rule of thumb: with N possibilities, the first double comes after about the square root of N. So 32 random bits are not 4 billion safe IDs. After 77,000 of them, the chance for two equal ones is one half.',
+  },
+  codes: {
+    title: 'Codes that never meet',
+    ask: 'Your system makes 10 million random codes, each from 32 different signs, without looking whether one is taken. That two are equal should happen at most once in a million such systems. How short may they be?',
+    dials: [{ id: 'len', text: 'Signs in a code', min: 4, max: 20, step: 1, start: 6 }],
+    out: (v) => {
+      const p = -Math.expm1(-(1e7 * 1e7) / 2 / 32 ** v.len!);
+      return [{ text: 'Bits of chance', value: String(v.len! * 5) }, { text: 'Two equal ones', value: p > 0.99 ? 'practically certain' : p > 1e-3 ? `${(p * 100).toFixed(1)}%` : `1 in ${n(1 / p)}`, ok: p <= 1e-6 }, { text: 'One stranger guesses one', value: `1 in ${n(32 ** v.len! / 1e7)}` }];
+    },
+    goal: (v) => v.len === 14,
+    tip: (v) => (v.len! < 14 ? 'Think of the birthdays. It is about any two of the ten million.' : 'That is safe, but a shorter one would do.'),
+    end: '14 signs, 70 bits. A UUID, the long random ID that you see in many systems, has 122 bits of chance. So nobody has to look whether it is taken. If you want shorter codes, you have to look each time, or count. And a code that opens something, like a link to a private file, needs at least 128 bits of secure chance.',
+  },
+  tenth: {
+    title: 'One tenth in binary',
+    ask: 'With bits behind the dot you can only write halves, quarters, eighths and so on. How many bits do you need so that 0.1 is right to a thousandth?',
+    dials: [{ id: 'bits', text: 'Bits behind the dot', min: 1, max: 24, step: 1, start: 2 }],
+    out: (v) => {
+      const d = 2 ** v.bits!;
+      const k = Math.round(0.1 * d);
+      const off = Math.abs(k / d - 0.1);
+      return [{ text: 'The nearest one', value: `${n(k)} / ${n(d)}` }, { text: 'That is', value: String(Number((k / d).toFixed(9))) }, { text: 'Wrong by', value: off < 1e-6 ? off.toExponential(1) : off.toFixed(6), ok: off < 0.001 }];
+    },
+    goal: (v) => v.bits === 9,
+    tip: (v) => (v.bits! < 9 ? 'Not close enough yet.' : 'Close enough. Do fewer bits do it, too?'),
+    end: 'It gets closer and closer, and it never comes out even, not with a million bits. It is like one third in our numbers. A normal "double" has 53 bits, so it is wrong in about the 17th digit. That is why 0.1 + 0.2 == 0.3 is false. Compare with a small distance, and count money in whole centavos.',
+  },
+  cities: {
+    title: 'The shortest round trip',
+    ask: 'A rider visits every customer once and comes back. Your computer checks a billion routes a second, and simply tries all of them. How many customers can it do within one hour, at most?',
+    dials: [{ id: 'k', text: 'Customers', min: 3, max: 30, step: 1, start: 8 }],
+    out: (v) => {
+      const routes = Array.from({ length: v.k! - 1 }, (_, i) => i + 1).reduce((a, b) => a * b, 1) / 2;
+      const s = routes / 1e9;
+      const y = s / 3.156e7;
+      return [{ text: 'Possible routes', value: routes < 1e12 ? n(routes) : `a number with ${Math.floor(Math.log10(routes)) + 1} digits` }, { text: 'Time for all of them', value: s < 1 ? 'less than a second' : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 172_800 ? `${Math.round(s / 3600)} hours` : y < 1 ? `${Math.round(s / 86_400)} days` : y > 1.4e10 ? 'longer than the world exists' : `${n(y)} years`, ok: s <= 3600 }];
+    },
+    goal: (v) => v.k === 16,
+    tip: (v) => (v.k! < 16 ? 'That fits into an hour. Are more possible?' : 'Too long. Each additional customer multiplies the time.'),
+    end: '16, and with 17 it already takes almost three hours, with 20 nearly two years, with 30 longer than the world exists. A computer that is a thousand times faster only manages three more. So nobody tries everything. You take a good rule of thumb, for example always the nearest one next, and then improve it here and there. That is a few percent longer than the best route, and it takes milliseconds.',
   },
 };

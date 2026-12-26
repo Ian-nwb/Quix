@@ -1,4 +1,4 @@
-/** Clock and battery have to stay readable on our colours. */
+/** Clock and battery have to stay readable on our colors. */
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 
 export function paintBars(night: boolean): void {

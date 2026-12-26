@@ -1,4 +1,4 @@
-/** Colours for real code. It does not have to be perfect, only pleasant to read. */
+/** Colors for real code. It does not have to be perfect, only pleasant to read. */
 import type { Real } from '../content/tracks/index.ts';
 
 const W = (s: string) => new Set(s.split(' '));

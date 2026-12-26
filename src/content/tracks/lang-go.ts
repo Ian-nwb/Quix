@@ -135,8 +135,8 @@ func main() {
 		sum += <-results
 	}
 	fmt.Println(sum)
-}`, 'A channel without a buffer hands things over from hand to hand: the sender waits until somebody takes it. If both are the same goroutine, it waits for itself for ever, and Go notices that. go starts a goroutine, and it costs hardly anything.'),
-  patch('go.ctx', 'Do not wait for ever', 'The other service needs 300 ms. Give up after 50 ms. It should print "gave up: context deadline exceeded"', `
+}`, 'A channel without a buffer hands things over from hand to hand: the sender waits until somebody takes it. If both are the same goroutine, it waits for itself forever, and Go notices that. go starts a goroutine, and it costs hardly anything.'),
+  patch('go.ctx', 'Do not wait forever', 'The other service needs 300 ms. Give up after 50 ms. It should print "gave up: context deadline exceeded"', `
 package main
 
 import (

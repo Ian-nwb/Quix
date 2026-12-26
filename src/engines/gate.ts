@@ -61,7 +61,7 @@ const KINDS: Record<string, (r: R) => Req> = {
   upstream: () => ({ method: 'POST', path: '/payments', headers: [token('ana'), JSON_], body: '{ "order": 12 }', inside: 'You passed it on to the payment service. It sent back garbage.', want: 502, why: 'You are only the one in the middle. Whoever stands behind you gave a bad answer: 502.' }),
   slow: () => ({ method: 'POST', path: '/payments', headers: [token('ana'), JSON_], body: '{ "order": 12 }', inside: 'You passed it on to the payment service. No answer for 10 seconds.', want: 504, why: 'Whoever stands behind you did not answer in time: 504. Careful, the payment may still have gone through.' }),
   busy: () => ({ method: 'GET', path: '/products', headers: [], inside: 'Maintenance until 4 AM.', want: 503, why: 'You are not broken, you are just not open right now. 503 with a Retry-After header.' }),
-  moved: () => ({ method: 'GET', path: '/items/7', headers: [], inside: '/items is called /products now, for ever.', want: 301, why: 'It lives somewhere else now. 301 and a Location header, and clients will remember it.' }),
+  moved: () => ({ method: 'GET', path: '/items/7', headers: [], inside: '/items is called /products now, forever.', want: 301, why: 'It lives somewhere else now. 301 and a Location header, and clients will remember it.' }),
 };
 
 export interface GateLevel {

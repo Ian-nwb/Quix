@@ -46,7 +46,7 @@ export const TOGETHER_BOARD: Board = {
       lab('breaker'),
     ], ['Wait longer each time, with a limit and with chance.', 'Only repeat what is idempotent.', 'Only one layer should try again. If three layers try three times each, that is 27 requests.', 'A circuit breaker stops calling for a while, if nearly everything fails.']),
     chip('lease', 'A lock across several servers', 'Leases and fencing', [
-      say('What if the one with the key falls asleep?', ['Only one server shall do the monthly bills. It gets a lock in Redis. If it dies, nobody gives the key back, so the lock ends by itself after 30 seconds. That is a **lease**.', 'But what if it was only asleep for 40 seconds? It wakes up and thinks that it still has the lock, while somebody else is already at work.']),
+      say('What if the one with the key falls asleep?', ['Only one server may do the monthly bills. It gets a lock in Redis. If it dies, nobody gives the key back, so the lock ends by itself after 30 seconds. That is a **lease**.', 'But what if it was only asleep for 40 seconds? It wakes up and thinks that it still has the lock, while somebody else is already at work.']),
       redis('rlock'),
       race('lease'),
     ], ['A lock with an end protects against dead owners, not against slow ones.', 'A fencing token helps: a number that grows with each lock. The database refuses older ones.', 'Often a UNIQUE key in the database is simpler than any lock.']),

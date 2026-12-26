@@ -146,7 +146,7 @@ export const RACES: RaceTask[] = [
     id: 'deadlock',
     title: 'After you. No, after you.',
     story: 'Ana sends money to Ben, and Ben sends money to Ana. Each transfer locks both accounts, one after the other.',
-    never: 'Both wait for ever.',
+    never: 'Both wait forever.',
     start: () => ({ lockA: null, lockB: null, done: 0 }),
     actors: (g) => {
       const t = (me: string, one: string, other: string): Actor => ({
@@ -198,7 +198,7 @@ export const RACES: RaceTask[] = [
     id: 'staleCache',
     title: 'The cache remembers the wrong thing',
     story: 'The price changes from 50 to 60. At the same moment, somebody reads it, and the cache is empty.',
-    never: 'The database says 60, and the cache says 50 for ever.',
+    never: 'The database says 60, and the cache says 50 forever.',
     start: () => ({ db: 50, dbV: 1, cache: null, cacheV: 0, got: 0, gotV: 0 }),
     actors: (g) => {
       const reader: Actor = {
@@ -227,7 +227,7 @@ export const RACES: RaceTask[] = [
       { id: 'first', text: 'Delete the cache first, then write', price: 'Sounds safer.' },
       { id: 'version', text: 'Keep a version and never overwrite a newer one', price: 'Each entry carries a version number.' },
     ],
-    end: 'Deleting after the write is good, and the gap is tiny. But it is there: a slow reader can bring back the old price. That is why every entry also gets a TTL. Then "for ever" becomes "for a minute".',
+    end: 'Deleting after the write is good, and the gap is tiny. But it is there: a slow reader can bring back the old price. That is why every entry also gets a TTL. Then "forever" becomes "for a minute".',
   },
   {
     id: 'stampede',

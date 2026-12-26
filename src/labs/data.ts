@@ -368,7 +368,7 @@ export const cacheLab = lab<Cache>({
     return `${RULE[s.kind]} ${s.slots.map((x) => (s.kind === 0 ? `${x.p}: last at ${x.last}` : s.kind === 1 ? `${x.p}: ${x.uses} uses` : `${x.p}: came at ${x.came}`)).join(', ')}.`;
   },
   done: (s) => s.i >= s.reqs.length,
-  end: (s) => `${s.hits} of ${s.reqs.length} requests never reached the database. ${['LRU is the usual choice, because what was just used is often used again.', 'LFU protects the all-time favourites, but it is slow to notice that a favourite went out of fashion.', 'FIFO is the simplest, and it happily throws out your most popular item.'][s.kind]}`,
+  end: (s) => `${s.hits} of ${s.reqs.length} requests never reached the database. ${['LRU is the usual choice, because what was just used is often used again.', 'LFU protects the all-time favorites, but it is slow to notice that a favorite went out of fashion.', 'FIFO is the simplest, and it happily throws out your most popular item.'][s.kind]}`,
 });
 
 export const DATA = [btree, indexScan, normalize, mvcc, wal, lsm, cacheLab];

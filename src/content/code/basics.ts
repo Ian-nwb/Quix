@@ -144,7 +144,7 @@ fn factorial(n: int) -> int
     return n * rest`,
     tests: [[1], [3], [5], [0]],
     bugs: [
-      { from: 'factorial(n - 1)', to: 'factorial(n)', why: 'It asked itself the same question for ever. Each call has to be smaller.' },
+      { from: 'factorial(n - 1)', to: 'factorial(n)', why: 'It asked itself the same question forever. Each call has to be smaller.' },
       { from: 'n * rest', to: 'n + rest', why: 'It added where it should multiply.' },
       { from: 'return 1', to: 'return 0', why: 'Anything times 0 is 0, so the whole tower fell down.' },
     ],

@@ -39,7 +39,7 @@ export const ARCHITECTURE_BOARD: Board = {
     chip('legacy', 'Something old in the cellar', 'Replacing it bit by bit', [
       say('Do not blow it up', ['There is something old everywhere, and it earns the money. The dream of building it all anew fails nearly always: while you are building, the old one goes on growing.', 'So build **around** it. Piece by piece, until nothing is left inside.']),
       order('strangler'),
-    ], ['Small steps, each one useful on its own, each one with a way back.', 'Tests around the old behaviour first, even around its bugs.', 'An anti-corruption layer keeps the strange words of the old system out of your new one.']),
+    ], ['Small steps, each one useful on its own, each one with a way back.', 'Tests around the old behavior first, even around its bugs.', 'An anti-corruption layer keeps the strange words of the old system out of your new one.']),
     boss('boss-mesh', 'Outage: too many friends', 'More servers, and everything is worse', [outage('mesh')], ['If everybody talks to everybody, each new one is a burden for all.', 'Look for hidden limits before they find you.']),
   ],
 };

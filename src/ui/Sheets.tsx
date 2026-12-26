@@ -189,7 +189,7 @@ export function Settings({ onClose, onChoose }: { onClose: () => void; onChoose:
   const [text, setText] = useState('');
   const [said, setSaid] = useState('');
   const [sure, setSure] = useState(false);
-  const learnt = Object.values(save.chips);
+  const learned = Object.values(save.chips);
   return (
     <Bottom label="Settings" onClose={onClose}>
       <div className="stack">
@@ -225,11 +225,11 @@ export function Settings({ onClose, onChoose }: { onClose: () => void; onChoose:
           <tbody>
             <tr>
               <td>Chips on</td>
-              <td>{learnt.length}</td>
+              <td>{learned.length}</td>
             </tr>
             <tr>
               <td>Fully charged</td>
-              <td>{learnt.filter((k) => !isDue(k) && charge(k) > 0.5).length}</td>
+              <td>{learned.filter((k) => !isDue(k) && charge(k) > 0.5).length}</td>
             </tr>
             <tr>
               <td>Days in a row</td>

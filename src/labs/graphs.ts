@@ -78,7 +78,7 @@ export const dijkstraLab = lab<Dij>({
     return `${NAMES[i]} costs ${s.best[i]}. There is a cheaper open place, and a road through it might make ${NAMES[i]} cheaper.`;
   },
   done: (s) => s.done.length === 6,
-  end: (s) => `F costs ${s.best[5]}. Always take the cheapest open place and see whether it makes its neighbours cheaper. Maps, network routers and game characters find their way like this.`,
+  end: (s) => `F costs ${s.best[5]}. Always take the cheapest open place and see whether it makes its neighbors cheaper. Maps, network routers and game characters find their way like this.`,
 });
 
 interface Topo {
@@ -185,7 +185,7 @@ export const dpGrid = lab<Dp>({
   },
   ask(s) {
     const [x, y] = [s.a[s.r - 1], s.b[s.c - 1]];
-    return x === y ? `Both letters are "${x}". Then the answer is one more than which box?` : `"${x}" and "${y}" differ. Skip one of them. Which neighbour is better, the one above or the one to the left?`;
+    return x === y ? `Both letters are "${x}". Then the answer is one more than which box?` : `"${x}" and "${y}" differ. Skip one of them. Which neighbor is better, the one above or the one to the left?`;
   },
   scene: (s) => ({
     rows: [
@@ -209,7 +209,7 @@ export const dpGrid = lab<Dp>({
   },
   why: (s) => (s.a[s.r - 1] === s.b[s.c - 1] ? 'A pair uses up one letter of both words, so look at the box where both are one shorter: up and to the left.' : 'Look at the box above and the box to the left, and take the bigger number.'),
   done: (s) => s.r > s.a.length,
-  end: (s) => `"${s.a}" and "${s.b}" share ${s.g.at(-1)!.at(-1)} letters in the same order. Each box needed only three neighbours. That is dynamic programming: solve every small case once, write it down, and build the big one from it.`,
+  end: (s) => `"${s.a}" and "${s.b}" share ${s.g.at(-1)!.at(-1)} letters in the same order. Each box needed only three neighbors. That is dynamic programming: solve every small case once, write it down, and build the big one from it.`,
 });
 
 interface Race {

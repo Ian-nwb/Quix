@@ -25,16 +25,17 @@ export const INTERVIEW_BOARD: Board = {
       fix('window'),
       fix('mergeLists'),
     ], ['Explain, example, edges, cost, tests.', 'A small thing that works beats a clever thing that is half finished.']),
-    chip('iv-design', 'Round 7: design it', '45 minutes, one big question', [
+    chip('iv-craft', 'Round 7: good code', 'Objects, patterns, reviews', [ask(3, 'code')], ['Always with an example from your own work. Definitions can be looked up.', 'Say what it cost, too. Every pattern has a price.']),
+    chip('iv-design', 'Round 8: design it', '45 minutes, one big question', [
       say('Do not draw a box in the first five minutes', ['"Design a link shortener." If you begin with "I would take Kafka", you have already lost points. First find out **what** they want. Then calculate how big it gets. Then a simple version that works. And only then look for the place where it breaks.'], { f: 'layers', items: [['5 minutes: what exactly?', 'Who uses it, for what? What is not part of it? How many, how fast, what must never happen?'], ['5 minutes: how much?', 'Requests per second, reads against writes, storage for a year.'], ['10 minutes: the simplest version', 'API with two or three endpoints, tables, a drawing with few boxes. Follow one request through it.'], ['20 minutes: where does it break?', 'The narrowest place first. Cache, copies, queue, shards. Say what each one costs.'], ['5 minutes: what if?', 'A box dies. Ten times as many people. How do you notice that something is wrong?']] }),
       ask(2, 'design'),
       system('links'),
       ask(1, 'design'),
     ], ['Questions, numbers, simple version, narrowest place, failures.', 'There is no right answer, only reasons.', 'Name what you leave out on purpose.']),
-    chip('iv-link', 'Round 8: other systems', 'Integration', [ask(3, 'link'), race('hooks')], ['A timeout is not a "no". Say what you do when you do not know what has happened.', 'Everything can come twice, late, or not at all. If you mention that by yourself, you have won.']),
-    chip('iv-ops', 'Round 9: on call', 'It is broken, what now?', [ask(3, 'ops'), outage('poolout')], ['First stop the pain, then look for the cause.', 'Think aloud: what do I suspect, and how do I check it?']),
-    chip('iv-lang', 'Round 10: your tools', 'Your language and your framework', [ask(3, 'lang'), ask(2, 'frame')], ['Know the one big trap of your language, and how to avoid it.', 'Know what your framework does for you, and how you would do it without.']),
-    chip('iv-you', 'Round 11: you', 'Stories from your own work', [
+    chip('iv-link', 'Round 9: other systems', 'Integration', [ask(3, 'link'), race('hooks')], ['A timeout is not a "no". Say what you do when you do not know what has happened.', 'Everything can come twice, late, or not at all. If you mention that by yourself, you have won.']),
+    chip('iv-ops', 'Round 10: on call', 'It is broken, what now?', [ask(3, 'ops'), outage('poolout')], ['First stop the pain, then look for the cause.', 'Think aloud: what do I suspect, and how do I check it?']),
+    chip('iv-lang', 'Round 11: your tools', 'Your language and your framework', [ask(3, 'lang'), ask(2, 'frame')], ['Know the one big trap of your language, and how to avoid it.', 'Know what your framework does for you, and how you would do it without.']),
+    chip('iv-you', 'Round 12: you', 'Stories from your own work', [
       say('Prepare five stories', ['"Tell me about a conflict." "About a mistake." "About something you are proud of." Nobody can make that up on the spot. So write down five true stories beforehand. They fit nearly every question.', 'Tell them in four steps, and say **I**, not only we.'], { f: 'layers', items: [['Situation', 'Where, when, who. Two sentences at most.'], ['Task', 'What was your part in it?'], ['Action', 'What did you do? This is the longest part.'], ['Result', 'What came out of it? A number, if you have one. And what did you learn?']] }),
       ask(4, 'you'),
     ], ['Situation, task, action, result.', 'True stories only. They will ask for details.', 'Have three questions of your own ready.']),
@@ -43,6 +44,7 @@ export const INTERVIEW_BOARD: Board = {
       ask(1, 'you'),
       ask(3, 'cs', 'net', 'api'),
       fix('firstUnique'),
+      ask(1, 'code'),
       ask(2, 'db', 'cache'),
       sql('having'),
       ask(2, 'design', 'scale'),

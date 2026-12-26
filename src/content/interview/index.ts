@@ -1,12 +1,13 @@
 import type { Save } from '../../state/save.ts';
+import { CRAFT_QUESTIONS } from './craft.ts';
 import { GENERAL } from './general.ts';
 import { SPECIAL } from './special.ts';
 import { SYSTEM_QUESTIONS } from './systems.ts';
 import type { Question, Topic } from './types.ts';
 
 export type { Question, Topic } from './types.ts';
-export const QUESTIONS: Question[] = [...GENERAL, ...SYSTEM_QUESTIONS, ...SPECIAL];
-export const TOPICS: Record<Topic, string> = { you: 'About you', cs: 'Computer science', net: 'Networks and HTTP', api: 'APIs and security', db: 'Databases', cache: 'Caching and queues', scale: 'Scaling', design: 'System design', link: 'Connecting systems', ops: 'Running it', lang: 'Your language', frame: 'Your framework' };
+export const QUESTIONS: Question[] = [...GENERAL, ...CRAFT_QUESTIONS, ...SYSTEM_QUESTIONS, ...SPECIAL];
+export const TOPICS: Record<Topic, string> = { you: 'About you', cs: 'Computer science', code: 'Good code', net: 'Networks and HTTP', api: 'APIs and security', db: 'Databases', cache: 'Caching and queues', scale: 'Scaling', design: 'System design', link: 'Connecting systems', ops: 'Running it', lang: 'Your language', frame: 'Your framework' };
 
 /** What was never asked comes first, then what went badly. */
 export function choose(s: Save, topics: Topic[], n: number, rnd: () => number): Question[] {

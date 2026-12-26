@@ -13,7 +13,7 @@ fn insertAt(a: arr<int>, i: int, v: int)
     tests: [[[1, 2, 3, 0], 1, 9], [[1, 2, 3, 0], 0, 9], [[1, 2, 3, 0], 3, 9], [[0], 0, 5]],
     bugs: [
       { from: 'a[k] = a[k - 1]', to: 'a[k - 1] = a[k]', why: 'It copied the free place over the numbers. Move to the right, from the back.' },
-      { from: 'downto i + 1', to: 'downto i', why: 'At place 0 it reached for a neighbour at -1.' },
+      { from: 'downto i + 1', to: 'downto i', why: 'At place 0 it reached for a neighbor at -1.' },
     ],
     view: [{ list: 'a', at: ['k', 'i'] }],
     hand: [[4, 6, 8, 0], 1, 5],
@@ -21,7 +21,7 @@ fn insertAt(a: arr<int>, i: int, v: int)
   {
     id: 'reverse',
     title: 'Turn a list around',
-    job: 'Reverses the array in place, with two pointers that walk towards each other.',
+    job: 'Reverses the array in place, with two pointers that walk toward each other.',
     src: `
 fn reverse(a: arr<int>)
     left = 0
@@ -516,7 +516,7 @@ fn siftUp(heap: arr<int>)
     bugs: [
       { from: '(i - 1) / 2', to: 'i / 2', why: 'With places from 0, the parent of 1 and of 2 is 0.' },
       { from: 'heap[parent] <= heap[i]', to: 'heap[parent] >= heap[i]', why: 'It stopped when it should climb.' },
-      { from: '        i = parent\n', to: '', why: 'It never moved up, so it swapped the same two for ever.' },
+      { from: '        i = parent\n', to: '', why: 'It never moved up, so it swapped the same two forever.' },
     ],
     watch: ['parent'],
     view: [{ list: 'heap', at: ['i', 'parent'] }],

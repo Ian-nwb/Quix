@@ -40,7 +40,7 @@ export interface Board {
   id: string;
   title: string;
   sub: string;
-  /** Colour of the solder mask, by day and by night. */
+  /** Color of the solder mask, by day and by night. */
   mask: [string, string];
   chips: Chip[];
 }

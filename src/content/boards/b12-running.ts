@@ -6,10 +6,6 @@ export const RUNNING_BOARD: Board = {
   sub: 'From your laptop to 3 AM',
   mask: ['#74371a', '#4c2715'],
   chips: [
-    chip('git', 'Working together', 'Git and pull requests', [
-      say('A history that you can walk back', ['**Git** keeps every state of your project. A commit is a snapshot with a reason. A **branch** is only a name that points to a commit, so it costs nothing to make one.', 'And if you break something, the way back is always there. That takes away the fear of trying things out.'], { f: 'read', lines: [['git switch -c fix-rounding', 'A new branch. From now on your commits land here.'], ['git add -p', 'Choose what belongs into this commit, piece by piece.'], ['git commit -m "Round the fee up, not down"', 'Say why, not what. The what is in the diff.'], ['git push -u origin fix-rounding', 'Now the others can see it.'], ['git rebase main', 'Puts your commits on top of the newest main. Only for branches that nobody else uses.'], ['git revert 3fa9c1', 'Undoes a commit with a new one. The right way on main.'], ['git reflog', 'Everything that you have lost is still here.']] }),
-      order('git'),
-    ], ['Small commits with a reason. Small pull requests with a description.', 'main always works.', 'On shared branches: revert, not reset.', 'Passwords never go into the repository. If it has happened, change them at once.']),
     chip('config', 'The same everywhere', 'Configuration', [
       say('One program, three places', ['The same build runs on your laptop, in the test system and in production. What is different comes from outside: address of the database, port, keys.', 'So nobody has to build it anew, and the thing that you tested is exactly the thing that runs.']),
       sort('config'),

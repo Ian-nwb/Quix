@@ -325,7 +325,7 @@ export const insertionSort = lab<Sort>({
     while (a[0]! < a[1]! && a[1]! < a[2]!) a = shuffle(r, a);
     return { a, i: 1, k: 1, moves: 0 };
   },
-  ask: (s) => `Everything left of the line is sorted. ${s.a[s.k]} wants to find its place. Is its left neighbour bigger?`,
+  ask: (s) => `Everything left of the line is sorted. ${s.a[s.k]} wants to find its place. Is its left neighbor bigger?`,
   scene: (s) => ({
     rows: [{ tight: true, cells: s.a.map((v, i) => ({ text: String(v), tone: i === s.k ? 'on' : i <= s.i ? 'ok' : undefined })) }],
     buttons: [{ id: 'swap', text: 'Swap them' }, { id: 'stay', text: 'It stays here' }],
@@ -393,7 +393,7 @@ export const partition = lab<Part>({
   },
   why: (s) => (s.i < s.a.length - 1 ? `${s.a[s.i]} is ${s.a[s.i]! < s.a.at(-1)! ? 'smaller' : 'bigger'} than the pivot ${s.a.at(-1)}. Smaller ones go left of the wall.` : 'Everything left of the wall is smaller, everything after it is bigger. So the pivot belongs exactly there.'),
   done: (s) => s.i >= s.a.length,
-  end: (s) => `${s.a[s.wall]} now stands where it will stand for ever. Quicksort does the same again with the left part and with the right part.`,
+  end: (s) => `${s.a[s.wall]} now stands where it will stand forever. Quicksort does the same again with the left part and with the right part.`,
 });
 /* ---------------------------------------------------------------- adder */
 

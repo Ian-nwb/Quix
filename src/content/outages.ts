@@ -26,6 +26,8 @@ export interface Outage {
   call: string;
   /** Requests that fail while it lasts, in percent. */
   pain: number;
+  /** What the bar shows, if it is not failed requests. */
+  gauge?: string;
   clues: Clue[];
   moves: Move[];
   /** The chain of causes, in the right order. */
@@ -121,7 +123,7 @@ export const OUTAGES: Outage[] = [
       m('roll', 'Roll back the dashboard and limit requests per user', 8, 'ok', 'The old version asks once per page. The limit holds back the tabs that are still open with the new one.'),
       m('restart', 'Restart the tenant service', 4, 'none', 'It comes up, and thousands of open tabs fall over it in the same second.'),
     ],
-    chain: ['A component made a new object on each render', 'The effect thought that something had changed, and loaded again', 'Loading caused a render, and so on for ever', 'Thousands of open tabs asked again and again', 'The service had no limit per user and went down'],
+    chain: ['A component made a new object on each render', 'The effect thought that something had changed, and loaded again', 'Loading caused a render, and so on forever', 'Thousands of open tabs asked again and again', 'The service had no limit per user and went down'],
     lesson: 'The worst attacker is often your own client. Every API needs a limit, also for friends. And a retry needs a pause.',
     real: { text: 'On September 12, 2025 a mistake in a React effect made the Cloudflare dashboard call one of its own APIs again and again. That overloaded the service, and the dashboard and several APIs failed.', source: 'Cloudflare: Deep dive into the September 12 dashboard and API outage' },
   },
@@ -350,14 +352,15 @@ export const OUTAGES: Outage[] = [
     id: 'units',
     title: 'The wrong unit',
     call: 'The new parcel company is on the phone. Three of their vans broke down under your parcels. Your system says that all of them were light.',
-    pain: 25,
+    pain: 100,
+    gauge: 'Parcels with a wrong weight',
     clues: [
       c('l', 'logs', 'What you sent', 3, ['POST /shipments', '{ "item": "rice", "weight": 25 }', '201 Created'], true),
       c('m', 'config', 'Manual of the parcel company, page 14', 5, ['weight   number, in lb', 'length   number, in inches'], true),
       c('t', 'traces', 'What they answered', 3, ['{ "label": "PX-88",', '  "weight": "25 lb",', '  "price": 96 }'], true),
       c('g', 'graphs', 'Price per parcel', 2, ['November   ₱ 210', 'December   ₱  96', '(finance asked about it on Dec 4,', ' nobody answered)'], true),
       c('d', 'database', 'Your products', 3, ['rice    weight_kg  25', 'water   weight_kg  12']),
-      c('x', 'changes', 'Changes this month', 2, ['Dec 1  connected the new parcel company', 'Dec 3  new colour for the buttons']),
+      c('x', 'changes', 'Changes this month', 2, ['Dec 1  connected the new parcel company', 'Dec 3  new color for the buttons']),
     ],
     moves: [
       m('db', 'Multiply all weights in your database by 2.2', 10, 'bad', 'Now your shop sells bags of rice with 55 kilograms, and every other system that reads this table is wrong as well.'),
@@ -368,6 +371,51 @@ export const OUTAGES: Outage[] = [
     chain: ['The manual said pounds, your code sent kilograms', 'A number without a unit looks right to both sides', 'No test compared a real parcel with its label', 'The price fell by half, somebody asked, and nobody looked into it', 'The vans carried more than twice of what they calculated with'],
     lesson: 'Write the unit into the name: weight_kg, timeout_ms, price_centavos. Test across the border with one real example, all the way through. And if a number looks odd, follow it until you understand it.',
     real: { text: 'On September 23, 1999 NASA lost the Mars Climate Orbiter. One program on the ground gave out its numbers in pound-force seconds, the next one expected newton-seconds. That is a factor of 4.45. Some people had noticed odd numbers during the flight, but nobody followed them up to the end.', source: 'Mars Climate Orbiter Mishap Investigation Board, Phase I Report, November 1999' },
+  },
+  {
+    id: 'pad',
+    title: 'Eleven lines',
+    call: 'Since 2:30 PM every build fails, for everybody. Nobody has changed anything. And now servers are missing, although it is getting busy.',
+    pain: 25,
+    clues: [
+      c('l', 'logs', 'Build 4,411', 3, ['npm install', '404 Not Found: pad-left@0.0.3', '  needed by line-tools@1.2.0', '  needed by report-kit@3.1.4'], true),
+      c('x', 'changes', 'Changes today', 2, ['none', 'yesterday: new color for the footer']),
+      c('g', 'graphs', 'Servers', 2, ['13:00  12 running', '14:40  12 running,  3 starting', '15:10   9 running,  6 do not start'], true),
+      c('c', 'config', 'What a server does when it starts', 3, ['1. fetch the code', '2. npm install, from the internet', '3. node server.js'], true),
+      c('d', 'database', 'Database', 3, ['answers in 3 ms, load 25%']),
+    ],
+    moves: [
+      m('back', 'Go back to the version of last week', 8, 'none', 'It needs the same package. The build fails in the same place.'),
+      m('all', 'Restart all servers', 5, 'bad', 'Now all twelve want to install first, and not one of them comes up.'),
+      m('own', 'Write the eleven lines yourself, instead of the package', 25, 'part', 'The build works again. But the next package can disappear tomorrow.'),
+      m('image', 'Start servers from the finished image of the last good build', 6, 'ok', 'Everything is in there already, nothing has to be fetched. Within a minute there are twelve again.'),
+    ],
+    chain: ['A package with eleven lines is deleted from the registry', 'Another package needs it, and your program needs that one', 'Every server installs all of it anew when it starts', 'The package cannot be fetched, so the server does not start', 'Servers that go away are not replaced any more'],
+    lesson: 'Build once, put everything into the image, and start from that. Keep a lock file and a copy of the packages in a registry of your own. And ask yourself with every package whether you could write it in ten minutes.',
+    real: { text: 'On March 22, 2016 a developer took all of his packages out of npm after a dispute about a name. One of them, left-pad, had eleven lines. Builds failed all over the world, hundreds per minute, until npm brought the old version back.', source: 'npm blog: kik, left-pad, and npm' },
+  },
+  {
+    id: 'cutoff',
+    title: 'The number that only falls',
+    call: 'A number on your home page shows how the prices in your store are changing. It began at 1,000. For almost two years it has been falling, down to 525, although everything has become more expensive. A newspaper is on the phone.',
+    pain: 100,
+    gauge: 'People who see a wrong number',
+    clues: [
+      c('g', 'graphs', 'The index', 2, ['Jan 2025   1000.000', 'Jan 2026    725.104', 'Nov 2026    524.811'], true),
+      c('d', 'database', 'Average price of all products', 3, ['Jan 2025   ₱ 100', 'Jan 2026   ₱ 104', 'Nov 2026   ₱ 110'], true),
+      c('l', 'logs', 'A single update', 4, ['old index      524.812', 'one price      +0.0004', 'calculated     524.8124', 'stored         524.812'], true),
+      c('c', 'config', 'How it is stored', 3, ['digits after the dot:  3', 'the rest:              cut off', 'updates a day:         about 3,000'], true),
+      c('x', 'changes', 'Changes this year', 2, ['none in this program']),
+    ],
+    moves: [
+      m('reset', 'Set the index back to 1,000', 2, 'none', 'It begins to fall again, about one point every day.'),
+      m('more', 'Store five digits instead of three', 20, 'part', 'Now it falls a hundred times more slowly. It still only falls.'),
+      m('daily', 'Update it only once a day', 15, 'part', 'Fewer steps, fewer losses. The number is still wrong, and now it is old as well.'),
+      m('fix', 'Round instead of cutting off, and calculate it anew from all the prices', 45, 'ok', 'Over the weekend it jumps from 524.811 to 1,098.892. That is what the prices say.'),
+    ],
+    chain: ['Each new index is calculated from the last one', 'Only three digits are kept, and the rest is cut off', 'Cutting off always goes down, never up', 'Each time about half a thousandth is lost', '3,000 times a day that makes more than a point a day'],
+    lesson: 'Small errors in both directions cancel each other out. Small errors that always go the same way add up. So round, do not cut off. And do not calculate a number from its own last value for years. Begin at the source again now and then.',
+    real: { text: 'The index of the Vancouver Stock Exchange began with 1,000 in January 1982. It was calculated anew after each trade and cut off after three digits. In November 1983 it stood at 524.811. Calculated correctly it was 1,098.892.', source: 'The Wall Street Journal, November 8, 1983, and The Toronto Star, November 29, 1983' },
   },
 ];
 export const outageById = (id: string): Outage => OUTAGES.find((o) => o.id === id)!;

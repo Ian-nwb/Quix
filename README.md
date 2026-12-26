@@ -10,15 +10,15 @@ Quix is an app for Android that also runs in the browser. It works completely of
 
 | | |
 | --- | --- |
-| **14 boards, 187 lessons** | From the first bit to Kubernetes: data structures, algorithms, network, APIs, databases, caching, queues, scaling, system design, architecture, integration, operations |
-| **80 functions** to repair | Shown in plain words, TypeScript, Python, Go, Java, C#, PHP or Rust, whichever you like |
-| **49 labs** | Be the hash table, the B-tree, the TCP connection, the load balancer |
+| **16 boards, 212 lessons** | From the first bit to Kubernetes: data structures, algorithms, network, APIs, databases, caching, queues, scaling, system design, good code, architecture, integration, operations. And the big ideas: encryption, compression, chance, and what no computer can do |
+| **85 functions** to repair | Shown in plain words, TypeScript, Python, Go, Java, C#, PHP or Rust, whichever you like |
+| **57 labs** | Be the hash table, the B-tree, the TCP connection, the load balancer |
 | **Real databases** | SQL in SQLite, MongoDB pipelines, Redis commands |
 | **14 races** | Find the order of steps that breaks it, then the cure |
 | **13 load tests** | You get requests per second and a budget, and build the system |
-| **15 outages** | Each one modelled on something that really happened, at GitHub, Slack, AWS, Cloudflare or NASA |
+| **17 outages** | Each one modeled on something that really happened, at GitHub, Slack, AWS, npm or NASA |
 | **7 languages, 11 frameworks** | 157 puzzles in real code: Express, NestJS, Elysia on Bun, FastAPI, Gin, Fiber, Spring Boot, ASP.NET Core, Laravel, Axum, Actix Web |
-| **147 interview questions** | Answer out loud, then tick what you really said. At the end there is a complete mock interview with a verdict |
+| **163 interview questions** | Answer out loud, then tick what you really said. At the end there is a complete mock interview with a verdict |
 
 You can begin anywhere. "Prove it" skips what you know already, and "Rounds" brings back what you have learned, before you forget it.
 

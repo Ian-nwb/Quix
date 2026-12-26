@@ -782,7 +782,7 @@ input[type='range']::-moz-range-thumb { width: 30px; height: 30px; border-radius
 .map-label small { font-size: 13px; color: var(--silk-2); }
 .map-label:active b { color: var(--gold); }
 .map-label.now b { color: var(--gold); }
-.map-go { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 3; }
+.map-go { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 3; max-width: 460px; margin: 0 auto; }
 .bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink-2) 25%, transparent); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--gold-2); border-radius: 4px; }
 .pcb .bar { background: #ffffff2e; }

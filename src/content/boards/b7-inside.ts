@@ -45,7 +45,7 @@ export const INSIDE_BOARD: Board = {
       race('skew'),
     ], ['Read committed is the usual setting in PostgreSQL. MySQL uses repeatable read.', 'Two that check the same condition and change different rows: write skew. Only serializable or a lock helps.', 'Old versions are cleaned up by VACUUM. A transaction that stays open for hours prevents that.']),
     chip('dead', 'After you', 'Deadlocks', [
-      say('Two people in a narrow door', ['Transaction A holds row 1 and wants row 2. Transaction B holds row 2 and wants row 1. Both wait for ever. The database notices after about a second, and throws one of them out.', 'The cure is a rule that everybody keeps: always lock in the **same order**.']),
+      say('Two people in a narrow door', ['Transaction A holds row 1 and wants row 2. Transaction B holds row 2 and wants row 1. Both wait forever. The database notices after about a second, and throws one of them out.', 'The cure is a rule that everybody keeps: always lock in the **same order**.']),
       race('deadlock'),
     ], ['Always in the same order, for example by id.', 'The one that was thrown out simply tries again.', 'Short transactions meet less often.']),
     chip('wal', 'After the power cut', 'The write-ahead log', [
@@ -64,7 +64,7 @@ export const INSIDE_BOARD: Board = {
       say('Do not dial anew every time', ['Opening a connection to PostgreSQL costs several milliseconds, and each one is a process of its own on the server with its own memory. So your program keeps a few open and lends them out: the **pool**.', 'More is not better. The database has perhaps 16 cores. 500 connections do not make it faster, they only get in each other\'s way.']),
       dial('pool'),
     ], ['A small pool with a short queue beats a big one.', 'All servers together count, not each one alone.', 'Always give them back, also after an error.', 'Many small functions in the cloud need a pooler in front, like PgBouncer.']),
-    chip('stores', 'Which one shall it be?', 'Choosing a database', [
+    chip('stores', 'Which one do you take?', 'Choosing a database', [
       say('Start with the boring one', ['One PostgreSQL can do more than most projects will ever need: tables, JSON, search in text, places on a map, queues. Every additional system has to be backed up, watched and understood at 3 AM.', 'So add another one only when you can say exactly which pain it takes away.']),
       sort('stores'),
     ], ['Relational for everything with money and relations.', 'Key and value for short-lived things and counting.', 'Object storage for files. Search engines for search.', 'Columns instead of rows for statistics over billions: ClickHouse, BigQuery.']),

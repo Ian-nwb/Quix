@@ -557,7 +557,7 @@ export function print(prog: Program, lang: LangId, known?: Info): Line[] {
         break;
       }
       case 'go':
-        out(e.e === 'nil' && x ? [kw('var '), name, p(' '), typ(ty(x))] : [name, op(' := '), ...v], stmtId);
+        out(e.e === 'nil' && x ? [kw('var '), name, p(' '), typ(ty(x))] : [name, op(' := '), ...(e.e === 'char' ? [typ('byte'), ...paren(v)] : v)], stmtId);
         break;
       case 'java':
       case 'cs':

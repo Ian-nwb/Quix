@@ -20,7 +20,7 @@ export const ORDERS: Record<string, OrderTask> = {
   },
   expand: {
     title: 'Rename a column while people are shopping',
-    ask: 'The column "phone" shall be called "mobile". The old version of your app keeps running while the new one starts. Nobody may notice.',
+    ask: 'The column "phone" is to be called "mobile" from now on. The old version of your app keeps running while the new one starts. Nobody may notice.',
     steps: s(['add', 'Add the new, empty column "mobile"'], ['both', 'Deploy code that writes to both columns'], ['copy', 'Copy the old values over, in small batches'], ['read', 'Deploy code that reads "mobile"'], ['stop', 'Deploy code that no longer touches "phone"'], ['drop', 'Drop the column "phone"']),
     rules: [r('add', 'both', 'The code writes to a column that does not exist yet.'), r('both', 'copy', 'Values that change after the copy would only land in the old column and get lost.'), r('copy', 'read', 'The new code finds empty numbers.'), r('read', 'stop', 'The old code still reads "phone", and now nobody writes it any more.'), r('stop', 'drop', 'Running code still uses the column. Every request crashes.')],
     end: 'Expand, move, contract. Each step works with the version before and after it, so you can stop or go back at any time. It takes six small steps instead of one brave one, and nobody has to get up at night.',
@@ -113,7 +113,7 @@ export const ORDERS: Record<string, OrderTask> = {
     title: 'Replace the old system while people are using it',
     ask: 'Ten years old, nobody dares to touch it, and it cannot be switched off for a single day. How do you get rid of it?',
     steps: s(['door', 'Put a proxy in front of the old system'], ['pick', 'Choose one small part'], ['build', 'Build this part anew'], ['sync', 'Keep the data of both in step'], ['some', 'Send a few customers to the new part'], ['all', 'Send all customers to the new part'], ['off', 'Remove this part from the old system'], ['next', 'Go on with the next part']),
-    rules: [r('door', 'some', 'Without a door in front, you cannot send anybody anywhere.'), r('pick', 'build', 'You would build everything at once. Those are the projects that never end.'), r('build', 'sync', 'There is nothing yet that could be kept in step.'), r('sync', 'some', 'The first customers would not find their data.'), r('some', 'all', 'If something is wrong, all of them would notice.'), r('all', 'off', 'Somebody is still using it.'), r('off', 'next', 'You would have to look after two versions of everything for ever.')],
+    rules: [r('door', 'some', 'Without a door in front, you cannot send anybody anywhere.'), r('pick', 'build', 'You would build everything at once. Those are the projects that never end.'), r('build', 'sync', 'There is nothing yet that could be kept in step.'), r('sync', 'some', 'The first customers would not find their data.'), r('some', 'all', 'If something is wrong, all of them would notice.'), r('all', 'off', 'Somebody is still using it.'), r('off', 'next', 'You would have to look after two versions of everything forever.')],
     end: 'This is called the strangler fig, after a plant that grows around an old tree until the tree is no longer needed. Every step brings something, and you can stop after each one. Starting from scratch and switching over in one night nearly always goes wrong.',
   },
   design: {
@@ -143,5 +143,19 @@ export const ORDERS: Record<string, OrderTask> = {
     steps: s(['wait', 'Wait until the file is complete'], ['count', 'Count the rows and compare with the number in the last line'], ['stage', 'Load it into an empty table of its own'], ['check', 'Check each row: types, unknown products, duplicates'], ['merge', 'Take over the good rows in one transaction'], ['keep', 'Move the file into the archive'], ['tell', 'Report how many came in, and how many did not']),
     rules: [r('wait', 'count', 'You count a file that is still being written.'), r('count', 'stage', 'Half a file looks exactly like a whole one.'), r('stage', 'check', 'You want to check with SQL, and the rows are not in the database yet.'), r('check', 'merge', 'Broken rows would now be in your real tables.'), r('merge', 'keep', 'What is in the archive counts as done. If the merge fails after that, nobody tries it again.'), r('merge', 'tell', 'You do not know yet how many made it.')],
     end: 'How do you know that a file is complete? The sender writes it under another name and renames it at the end. And see to it that the job can run twice without harm, because one night it will have to.',
+  },
+  debug: {
+    title: 'A detective does not guess',
+    ask: 'Now and then a total is wrong by 40 pesos. How do you find out why?',
+    steps: s(['again', 'Make it happen again, every time'], ['small', 'Make the example as small as possible'], ['half', 'Look in the middle: is it still right there?'], ['cause', 'Name the cause in one sentence'], ['test', 'Write a test that fails because of it'], ['fix', 'Repair it, until the test passes'], ['else', 'Look whether the same mistake is somewhere else']),
+    rules: [r('again', 'small', 'You cannot make something smaller that you cannot show.'), r('again', 'half', 'If it only happens sometimes, "it is right here" means nothing.'), r('half', 'cause', 'You would be guessing.'), r('cause', 'test', 'A test for what? You do not know yet what is wrong.'), r('cause', 'fix', 'You would turn this and that until it looks right by chance.'), r('test', 'fix', 'Afterwards nobody knows whether the test would have noticed it.'), r('cause', 'else', 'You do not know yet what to look for.')],
+    end: 'Most of the time goes into the first step, and it is worth it. A bug that you can call whenever you like is nearly solved. Cutting in half works everywhere: in the code, in the data, in the history of commits.',
+  },
+  tidy: {
+    title: 'Tidy up while people are cooking',
+    ask: 'A function of 300 lines, and you have to build something new into it. First you want to tidy up. In which order?',
+    steps: s(['now', 'Write tests for what it does today, even if that is odd'], ['green', 'See all of them pass'], ['one', 'Make one small change to the structure'], ['run', 'Run the tests again'], ['save', 'Commit'], ['more', 'Go on with the next small change'], ['new', 'Now build in what is new']),
+    rules: [r('now', 'green', 'There are no tests yet that could pass.'), r('green', 'one', 'If a test fails afterwards, you do not know whether it failed before.'), r('one', 'run', 'There is nothing new to check yet.'), r('run', 'save', 'You would save something that may be broken.'), r('save', 'more', 'If the next step goes wrong, you want to go back to exactly here.'), r('more', 'new', 'Tidying up and building at the same time: if something breaks, nobody knows why.')],
+    end: 'Refactoring means that afterwards it does exactly the same as before. Tiny steps feel slow, but you never stand in front of a pile of ruins. And two pull requests: one that only tidies up, one that only adds something. Both are quickly read.',
   },
 };

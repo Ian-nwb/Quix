@@ -21,7 +21,7 @@ fn find(nums: arr<int>, goal: int) -> int
     tests: [[[1, 3, 5, 7, 9], 7], [[1, 3, 5, 7, 9], 1], [[1, 3, 5, 7, 9], 9], [[1, 3, 5, 7, 9], 4], [[], 1], [[4], 4]],
     bugs: [
       { from: 'while low <= high', to: 'while low < high', why: 'When one number is left, low and high are equal. It still has to be looked at.' },
-      { from: 'low = mid + 1', to: 'low = mid', why: 'If low does not pass mid, two numbers can be left for ever.' },
+      { from: 'low = mid + 1', to: 'low = mid', why: 'If low does not pass mid, two numbers can be left forever.' },
       { from: 'nums[mid] < goal', to: 'nums[mid] > goal', why: 'It threw away the half with the answer.' },
       { from: 'high = nums.len - 1', to: 'high = nums.len', why: 'The last place is the length minus one.' },
     ],
@@ -115,7 +115,7 @@ fn insertionSort(a: arr<int>)
   {
     id: 'bubble',
     title: 'Bubble sort',
-    job: 'Swaps neighbours that stand the wrong way round until nothing is left to swap.',
+    job: 'Swaps neighbors that stand the wrong way round until nothing is left to swap.',
     src: `
 fn bubbleSort(a: arr<int>)
     for end in a.len - 1 downto 1
@@ -160,7 +160,7 @@ fn merge(a: arr<int>, b: arr<int>) -> arr<int>
   {
     id: 'partition',
     title: 'Quicksort, the clever half',
-    job: 'Puts everything smaller than the pivot to its left. After that the pivot is where it belongs for ever.',
+    job: 'Puts everything smaller than the pivot to its left. After that the pivot is where it belongs forever.',
     src: `
 fn partition(a: arr<int>, low: int, high: int) -> int
     pivot = a[high]
@@ -181,7 +181,7 @@ fn quickSort(a: arr<int>, low: int, high: int)
     bugs: [
       { from: 'a[i] < pivot', to: 'a[i] > pivot', why: 'The big ones ended up on the left.' },
       { from: '            wall += 1\n', to: '', why: 'The wall never moved, so everything landed on one place.' },
-      { from: 'quickSort(a, p + 1, high)', to: 'quickSort(a, p, high)', why: 'With the pivot inside, the same part can come back for ever.' },
+      { from: 'quickSort(a, p + 1, high)', to: 'quickSort(a, p, high)', why: 'With the pivot inside, the same part can come back forever.' },
       { from: 'swap a[wall], a[high]', to: 'swap a[low], a[high]', why: 'The pivot belongs right at the wall.' },
     ],
     watch: ['wall', 'pivot'],
@@ -449,7 +449,7 @@ fn queens(n: int) -> int
     bugs: [
       { from: 'cols[r] == col or', to: 'cols[r] == col and', why: 'The same column or a diagonal: either one is an attack.' },
       { from: 'ways += place', to: 'ways = place', why: 'It forgot the ways it had already found.' },
-      { from: 'place(cols, row + 1)', to: 'place(cols, row)', why: 'It put queens into the same row for ever.' },
+      { from: 'place(cols, row + 1)', to: 'place(cols, row)', why: 'It put queens into the same row forever.' },
     ],
   },
   {

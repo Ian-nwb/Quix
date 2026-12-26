@@ -16,7 +16,7 @@ export const STRUCTURE_BOARD: Board = {
       trace('insertAt'),
       fix('insertAt', 0),
       fix('reverse', 0),
-    ], ['Read by place: O(1). Insert or delete at the front: O(n).', 'Add at the end: O(1) most of the time. When it is full, it doubles.', 'Things side by side are read quickly, because the processor loads the neighbours along with them.'], [['Read number i', 'O(1)'], ['Search', 'O(n)'], ['Insert in front', 'O(n)'], ['Add at the end', 'O(1)']]),
+    ], ['Read by place: O(1). Insert or delete at the front: O(n).', 'Add at the end: O(1) most of the time. When it is full, it doubles.', 'Things side by side are read quickly, because the processor loads the neighbors along with them.'], [['Read number i', 'O(1)'], ['Search', 'O(n)'], ['Insert in front', 'O(n)'], ['Add at the end', 'O(1)']]),
     chip('pointers2', 'Two pointers', 'One from each side', [
       say('One walk instead of many', ['Looking for two prices that add up to 100? You could try each with each. But if the list is **sorted**, start with the smallest and the largest. Too little? Move the left one up. Too much? Move the right one down.', 'Every step rules out one price for good, so a single walk is enough.'], { f: 'cells', label: 'Looking for 100: 15 + 90 is too much', items: ['15', '30', '45', '55', '70', '90'], subs: ['left', '', '', '', '', 'right'], on: [0, 5] }),
       trace('pair'),

@@ -39,7 +39,7 @@ export const ALGORITHM_BOARD: Board = {
       fix('partition', 0),
     ], ['Usually O(n log n), and very fast, because it needs no second list.', 'Always the worst pivot: O(n²). Choosing by chance makes that practically impossible.', 'In real life use the sort function of your language. It mixes several of these.'], [['Usually', 'O(n log n)'], ['Worst case', 'O(n²)'], ['Stable', 'no']]),
     chip('bfs', 'Search in circles', 'Breadth first', [
-      say('Like a stone in the water', ['A **graph** is just things with lines between them: friends, streets, web pages. Breadth-first search looks at all neighbours first, then at the neighbours of the neighbours. Ring by ring.', 'So the first time you reach something, you have come the shortest way. The line of those waiting is a queue.']),
+      say('Like a stone in the water', ['A **graph** is just things with lines between them: friends, streets, web pages. Breadth-first search looks at all neighbors first, then at the neighbors of the neighbors. Ring by ring.', 'So the first time you reach something, you have come the shortest way. The line of those waiting is a queue.']),
       lab('bfs'),
       trace('bfs'),
       fix('bfs', 0),
@@ -87,7 +87,7 @@ export const ALGORITHM_BOARD: Board = {
       fix('coins', 0),
     ], ['It works when a big answer is made from smaller answers of the same kind.', 'Find the smallest cases, then the rule that leads from small to big.', 'From above with a memory, or from below with a table. Both are the same idea.']),
     chip('dpgrid', 'Tables of answers', 'Dynamic programming in 2D', [
-      say('What do two texts have in common?', ['Every box in the table answers a small question: how much do the first few letters of both words have in common? If the two letters are the same, take the box diagonally before it, plus one. If not, take the better one of the two neighbours.', 'The last box is the answer. That is how `git diff` finds out which lines stayed the same.']),
+      say('What do two texts have in common?', ['Every box in the table answers a small question: how much do the first few letters of both words have in common? If the two letters are the same, take the box diagonally before it, plus one. If not, take the better one of the two neighbors.', 'The last box is the answer. That is how `git diff` finds out which lines stayed the same.']),
       lab('dpGrid'),
       fix('paths', 0),
       fix('common', 0),

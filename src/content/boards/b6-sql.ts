@@ -38,8 +38,8 @@ export const SQL_BOARD: Board = {
       sql('fanout'),
       sql('union'),
     ], ['Is a sum too high? Some join has multiplied the rows.', 'NOT EXISTS is safer than NOT IN.', 'UNION removes doubles, UNION ALL does not, and is faster.']),
-    chip('windows', 'Look at the neighbours', 'Window functions and WITH', [
-      say('Count without squashing', ['GROUP BY makes one row out of many. Sometimes you want to keep all rows, and still know: what place does this one have? How much is it so far? That is what **window functions** are for: OVER says which neighbours count.', 'And **WITH** gives a query a name, so that a long question becomes a few short ones.']),
+    chip('windows', 'Look at the neighbors', 'Window functions and WITH', [
+      say('Count without squashing', ['GROUP BY makes one row out of many. Sometimes you want to keep all rows, and still know: what place does this one have? How much is it so far? That is what **window functions** are for: OVER says which neighbors count.', 'And **WITH** gives a query a name, so that a long question becomes a few short ones.']),
       sql('rank'),
       sql('running'),
       sql('with'),
