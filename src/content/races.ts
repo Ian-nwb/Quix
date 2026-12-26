@@ -189,7 +189,7 @@ export const RACES: RaceTask[] = [
     show: (w) => [['Accounts', String(w.users)], ['First saw', String(w.First)], ['Second saw', String(w.Second)]],
     guards: [
       { id: 'none', text: 'Nothing, the code checks already', price: '' },
-      { id: 'button', text: 'Grey out the button after one click', price: 'Only helps people who use your button.' },
+      { id: 'button', text: 'Gray out the button after one click', price: 'Only helps people who use your button.' },
       { id: 'unique', text: 'A UNIQUE constraint in the database', price: 'You have to catch the error and answer 409.' },
     ],
     end: 'Between "is it free?" and "take it" there is always a gap. Only the database sees everybody. Keep the check for a friendly message, and the constraint for the truth.',

@@ -69,6 +69,6 @@ export const INSIDE_BOARD: Board = {
       sort('stores'),
     ], ['Relational for everything with money and relations.', 'Key and value for short-lived things and counting.', 'Object storage for files. Search engines for search.', 'Columns instead of rows for statistics over billions: ClickHouse, BigQuery.']),
     boss('boss-pool', 'Outage: nobody gets a connection', 'Everything waits', [outage('poolout')], ['A connection that is not given back is lost.', 'One slow query can use up the pool for everybody.']),
-    boss('boss-backup', 'Outage: 300 GB in two seconds', 'And five backups that are none', [outage('backup')], ['A backup that was never restored is only a hope.', 'Practise it once a month, with a stopwatch.']),
+    boss('boss-backup', 'Outage: 300 GB in two seconds', 'And five backups that are none', [outage('backup')], ['A backup that was never restored is only a hope.', 'Practice it once a month, with a stopwatch.']),
   ],
 };

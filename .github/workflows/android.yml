@@ -1,14 +1,19 @@
 name: Android app
 
-# Every push to main builds an APK. Open the finished run and download it at the bottom of the page.
-# Publish a release with a new tag like v1.0.0, or push the tag, and the APK is attached to it, with a link you can share.
-# Started by hand, or from a branch called emulator, it also tries the app on a virtual phone.
+# Every push to main builds an APK. Open the run and download it at the bottom of the page.
+# Then the APK is installed on a virtual phone without internet, and a robot plays it.
+# Publish a release with a new tag like v1.0.0, or push the tag. If the APK passes, it is attached to the release, with a link you can share.
 on:
   push:
-    branches: [main, emulator]
+    branches: [main]
     tags: ['v*']
     paths-ignore: ['**.md']
   workflow_dispatch:
+    inputs:
+      pictures:
+        description: Also write the pictures of the virtual phone into the log
+        type: boolean
+        default: false
 
 concurrency:
   group: android-${{ github.ref }}
@@ -23,8 +28,6 @@ jobs:
     timeout-minutes: 25
     env:
       OWN_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
-      # The build for the virtual phone can be looked into from outside. It is never published.
-      TRY: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/emulator' }}
     steps:
       - uses: actions/checkout@v6
 
@@ -85,6 +88,52 @@ jobs:
         with:
           path: quix.apk
           archive: false
+
+      # Without this the virtual phone would be too slow.
+      - name: Let the virtual phone use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Play it on a virtual phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node mobile/phone.mjs quix.apk
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: screens
+          path: phone
+          if-no-files-found: ignore
+
+      - name: Pictures for the log
+        if: ${{ !cancelled() && inputs.pictures }}
+        run: |
+          pip install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          import base64, glob, io
+          from PIL import Image
+          for name in sorted(glob.glob('phone/*.png')):
+              picture = Image.open(name).convert('RGB')
+              picture.thumbnail((400, 900))
+              out = io.BytesIO()
+              picture.save(out, 'JPEG', quality=70)
+              text = base64.b64encode(out.getvalue()).decode()
+              print('PICTURE', name)
+              for i in range(0, len(text), 900):
+                  print(text[i:i + 900])
+              print('END')
+          PY
 
       - name: Attach it to the release
         if: startsWith(github.ref, 'refs/tags/')

@@ -60,7 +60,7 @@ export function ChipSheet({ chip, onClose, onStart, onProve }: { chip: Chip; onC
         {k ? (
           <>
             <button className="btn wide" onClick={() => onProve(chip)}>
-              Practise it with new numbers
+              Practice it with new numbers
             </button>
             <button className="btn plain wide" onClick={() => onStart(chip)}>
               Read it again

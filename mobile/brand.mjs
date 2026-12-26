@@ -86,10 +86,4 @@ for (const folder of await readdir(`${main}/res`)) {
     for (const f of await readdir(join(main, 'res', folder))) if (f === 'splash.png' || f.startsWith('ic_launcher')) await rm(join(main, 'res', folder, f));
   }
 }
-// Only for the test on a virtual phone: lets a script look inside the running app.
-if (process.env.TRY === 'true') {
-  const file = `${main}/assets/capacitor.config.json`;
-  const config = JSON.parse(await readFile(file, 'utf8'));
-  await writeFile(file, JSON.stringify({ ...config, android: { ...config.android, webContentsDebuggingEnabled: true } }));
-}
 console.log(`Android project is ready: version ${version}, build ${build}`);
