@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-export const ROOT = process.env.REC ?? '/home/claude/rec';
+export const ROOT = process.env.REC ?? '/tmp/rec';
 export interface Ran {
   out: string;
   code: number;
