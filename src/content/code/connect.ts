@@ -315,4 +315,48 @@ fn mayCancel(paid: bool, shipped: bool, hours: int) -> bool
     ],
     hand: [true, false, 30],
   },
+  {
+    id: 'fires',
+    title: 'One nerve cell',
+    job: 'Multiplies each input by its weight, adds everything up, and says yes if that is more than the cell needs.',
+    src: `
+fn fires(inputs: arr<int>, weights: arr<int>, needs: int) -> bool
+    sum = 0
+    for i in 0..inputs.len
+        sum += inputs[i] * weights[i]
+    return sum > needs`,
+    tests: [[[1, 0], [3, 2], 2], [[1, 0], [3, 2], 3], [[1, 1], [2, -2], 1], [[2, 3, 1], [1, 4, -5], 8], [[0, 0], [5, 5], 0]],
+    bugs: [
+      { from: 'inputs[i] * weights[i]', to: 'inputs[i] + weights[i]', why: 'The weight says how much an input counts. An input of 0 must not count at all, however heavy it is. So multiply.' },
+      { from: 'sum > needs', to: 'sum < needs', why: 'It fired when too little came together, and stayed quiet when there was enough.' },
+    ],
+    watch: ['sum'],
+    hand: [[1, 2], [3, -1], 0],
+  },
+  {
+    id: 'nearest',
+    title: 'The nearest one',
+    job: 'Each place is a list of numbers. Which place is closest to me? Gives its number, counted from 0.',
+    src: `
+fn nearest(places: arr<arr<int>>, me: arr<int>) -> int
+    best = 0
+    low = INF
+    for i in 0..places.len
+        far = 0
+        for k in 0..me.len
+            d = places[i][k] - me[k]
+            far += d * d
+        if far < low
+            low = far
+            best = i
+    return best`,
+    tests: [[[[1, 1], [5, 5], [9, 1]], [6, 4]], [[[0, 9], [2, 2]], [1, 1]], [[[4, 4], [4, 5], [0, 0]], [4, 4]], [[[9, 1], [1, 9], [6, 6]], [3, 3]], [[[1, 2, 3], [3, 2, 1]], [3, 3, 1]]],
+    bugs: [
+      { from: 'far += d * d', to: 'far += d', why: 'Too far left and too far right canceled each other out. A square is never negative, so nothing gets lost.' },
+      { from: 'far < low', to: 'far > low', why: 'That looks for the one that is farthest away.' },
+      { from: '            low = far\n', to: '', why: 'It never remembered how close the best one was. So the last one always won.' },
+    ],
+    watch: ['far', 'best'],
+    hand: [[[1, 1], [4, 5]], [3, 4]],
+  },
 ];

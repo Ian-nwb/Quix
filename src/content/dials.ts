@@ -11,6 +11,17 @@ const same = (k: number, d: number): number => {
   for (let i = 1; i < k; i++) p *= 1 - i / d;
   return 1 - p;
 };
+/** Of two directions, how much of the slower one is left after one step of size r. One is ten times as steep as the other. */
+const worst = (r: number) => Math.max(Math.abs(1 - 2 * r), Math.abs(1 - 0.2 * r));
+/** The share of a bell curve that lies above x. */
+const above = (x: number, mean: number, sd: number): number => {
+  const z = (x - mean) / sd / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * Math.abs(z));
+  const tail = (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z)) / 2;
+  return z >= 0 ? tail : 1 - tail;
+};
+/** Pesos a day for a chat with 16,000 questions. */
+const cost = (v: Record<string, number>) => 16_000 * (((500 + 300 * v.d! + 150 * v.k!) / 1000) * 0.1 + 0.2 * 0.5);
 const PLACES: [string, number][] = [['Manila', 20], ['Singapore', 2400], ['Tokyo', 3000], ['Sydney', 6300], ['Frankfurt', 10_300], ['Virginia', 13_700]];
 
 export const DIALS: Record<string, DialTask> = {
@@ -350,5 +361,46 @@ export const DIALS: Record<string, DialTask> = {
     goal: (v) => v.k === 16,
     tip: (v) => (v.k! < 16 ? 'That fits into an hour. Are more possible?' : 'Too long. Each additional customer multiplies the time.'),
     end: '16, and with 17 it already takes almost three hours, with 20 nearly two years, with 30 longer than the world exists. A computer that is a thousand times faster only manages three more. So nobody tries everything. You take a good rule of thumb, for example always the nearest one next, and then improve it here and there. That is a few percent longer than the best route, and it takes milliseconds.',
+  },
+  slope: {
+    title: 'How big a step?',
+    ask: 'In the fog, always downhill. One side of the valley is steep, the other one is nearly flat. How big should each step be, so that you are at the bottom after 30 steps?',
+    dials: [{ id: 'r', text: 'Size of a step', min: 5, max: 120, step: 5, start: 10 }],
+    out: (v) => {
+      const w = worst(v.r! / 100);
+      const left = w ** 30;
+      return [{ text: 'Distance after 30 steps', value: left > 1 ? 'farther away than before' : left < 0.001 ? 'less than 0.1%' : `${(left * 100).toFixed(1)}%`, ok: left <= 0.01 }, { text: 'At the bottom (1% left)', value: w >= 1 ? 'never' : `after ${Math.ceil(Math.log(0.01) / Math.log(w))} steps` }];
+    },
+    goal: (v) => worst(v.r! / 100) ** 30 <= 0.01,
+    chart: (v) => ({ say: 'To the right: 30 steps. Up: how wrong the model still is.', lines: [{ tone: worst(v.r! / 100) >= 1 ? 'bad' : 'gold', pts: Array.from({ length: 31 }, (_, i): [number, number] => [i / 30, Math.min(1, ((1 - 2 * (v.r! / 100)) ** (2 * i) + 0.3 * (1 - 0.2 * (v.r! / 100)) ** (2 * i)) / 1.3)]) }, { tone: 'dim', pts: [[0, 0], [1, 0]] }] }),
+    tip: (v) => (v.r! < 75 ? 'You are getting there, but too slowly on the flat side.' : 'On the steep side you jump over the bottom and land on the other slope. Smaller.'),
+    end: 'Too small, and it takes forever. Too big, and you jump across the valley, higher each time. This number is called the learning rate, and people who train models look at this curve all day. A real model does not have two sides, but billions of directions. The idea stays the same: feel where it goes down, take a step, feel again. That is called gradient descent.',
+  },
+  filter: {
+    title: 'When does the alarm ring?',
+    ask: '10,000 payments a day, and 100 of them are fraud. Your model gives each one points from 0 to 100. From how many points on do you block? Catch at least 80 frauds, and block at most 100 honest customers.',
+    dials: [{ id: 't', text: 'Block from', min: 20, max: 95, step: 1, start: 90, unit: ' points' }],
+    out: (v) => {
+      const caught = Math.round(100 * above(v.t!, 72, 14));
+      const blocked = Math.round(9900 * above(v.t!, 30, 12));
+      return [{ text: 'Frauds caught', value: `${caught} of 100`, ok: caught >= 80 }, { text: 'Honest customers blocked', value: n(blocked), ok: blocked <= 100 }, { text: 'Alarms that are right', value: caught + blocked ? `${Math.round((caught / (caught + blocked)) * 100)}%` : 'no alarms' }, { text: 'Right in total', value: `${((caught + 9900 - blocked) / 100).toFixed(1)}%` }];
+    },
+    goal: (v) => Math.round(100 * above(v.t!, 72, 14)) >= 80 && Math.round(9900 * above(v.t!, 30, 12)) <= 100,
+    chart: (v) => ({ say: 'To the right: points. Green: honest payments. Red: frauds. Whatever is to the right of the line gets blocked.', lines: [{ tone: 'dim', pts: [[v.t! / 100, 0], [v.t! / 100, 1]] }, { tone: 'ok', pts: curve((x) => 0.9 * Math.exp(-(((x * 100 - 30) / 12) ** 2) / 2)) }, { tone: 'bad', pts: curve((x) => 0.78 * Math.exp(-(((x * 100 - 72) / 14) ** 2) / 2)) }], dot: [v.t! / 100, 0.02] }),
+    tip: (v) => (Math.round(100 * above(v.t!, 72, 14)) < 80 ? 'Too many frauds slip through. Ring earlier.' : 'Too many honest people stand in front of a closed door. Ring later.'),
+    end: 'Now look at the last line while you turn it all the way to the right. It blocks nobody any more, and it is still right 99% of the time. So this number says nothing here. The first line is called recall: how many of the frauds do you find? The third is called precision: how often is the alarm right? You cannot have both for free. Where you stop depends on what a mistake costs.',
+  },
+  history: {
+    title: 'It remembers nothing',
+    ask: 'A chat with 16,000 questions a day. With each one you send the instructions, some pages from the handbook, and the last messages. Input costs 10 centavos for 1,000 tokens, answers cost 50. Stay under 6,000 pesos a day.',
+    dials: [{ id: 'd', text: 'Pages from the handbook', min: 1, max: 12, step: 1, start: 12 }, { id: 'k', text: 'Last messages', min: 0, max: 30, step: 1, start: 30 }],
+    out: (v) => {
+      const tokens = 500 + 300 * v.d! + 150 * v.k!;
+      const found = 1 - 0.45 ** v.d!;
+      return [{ text: 'Tokens with each question', value: n(tokens) }, { text: 'The right page is among them', value: `${Math.round(found * 100)}%`, ok: found >= 0.95 }, { text: 'It still knows what was said', value: v.k! >= 6 ? 'yes' : 'no, too few messages', ok: v.k! >= 6 }, { text: 'Costs a day', value: `₱ ${n(cost(v))}`, ok: cost(v) <= 6000 }];
+    },
+    goal: (v) => 1 - 0.45 ** v.d! >= 0.95 && v.k! >= 6 && cost(v) <= 6000,
+    tip: (v) => (1 - 0.45 ** v.d! < 0.95 ? 'The page with the answer has to be among them in 95 of 100 cases.' : v.k! < 6 ? 'With fewer than six messages it asks things that the customer has already said.' : 'Too expensive. What of all that does it really need?'),
+    end: 'A model remembers nothing between two calls. You send everything along, every single time, and you pay for it every single time. So send what helps, not what you have. The instructions that are always the same are cheaper with many providers if they come again soon. That is called prompt caching. And put a limit on each customer, or one bored person empties your account.',
   },
 };

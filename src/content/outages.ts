@@ -417,5 +417,29 @@ export const OUTAGES: Outage[] = [
     lesson: 'Small errors in both directions cancel each other out. Small errors that always go the same way add up. So round, do not cut off. And do not calculate a number from its own last value for years. Begin at the source again now and then.',
     real: { text: 'The index of the Vancouver Stock Exchange began with 1,000 in January 1982. It was calculated anew after each trade and cut off after three digits. In November 1983 it stood at 524.811. Calculated correctly it was 1,098.892.', source: 'The Wall Street Journal, November 8, 1983, and The Toronto Star, November 29, 1983' },
   },
+  {
+    id: 'bot',
+    title: 'The bot that promised too much',
+    call: 'A customer wants 2,400 pesos back, and has a screenshot: your chat bot has promised it. Your rules say something else. And it is not the only case.',
+    pain: 40,
+    gauge: 'Answers about refunds that are wrong',
+    clues: [
+      c('l', 'logs', 'The chat from Tuesday', 3, ['Q: can I return opened headphones?', 'A: Of course! You have 90 days,', '   and you get all of your money back.'], true),
+      c('d', 'database', 'The rules of your store', 3, ['opened headphones    no return', 'everything else      14 days', 'last changed         March 1'], true),
+      c('c', 'config', 'What the bot gets with each question', 3, ['1. "You are friendly and helpful."', '2. the question', 'documents: none'], true),
+      c('g', 'graphs', 'Questions about refunds', 2, ['100 a day', '60 answers fit the rules', '40 answers do not']),
+      c('x', 'changes', 'Changes this month', 2, ['Dec 14  the chat bot goes live', 'Dec 18  new photos of the headphones']),
+    ],
+    moves: [
+      m('tell', 'Write into the instructions: "Never say anything wrong"', 2, 'none', 'It does not know that it is wrong. So it goes on in the same way, only more friendly.'),
+      m('bigger', 'Take a bigger model', 15, 'part', 'It invents less. But it has never seen your rules either, so it still guesses.'),
+      m('small', 'Write under the chat: "All answers without guarantee"', 3, 'none', 'Nobody reads it, and it does not make a single answer better.'),
+      m('off', 'Switch the bot off', 1, 'part', 'No new promises. But 800 people a day are waiting for a person now.'),
+      m('ground', 'With questions about money: fetch the rule, answer only with it, or hand over to a person', 25, 'ok', 'It quotes the rule and links to it. If there is no rule, a person takes over.'),
+    ],
+    chain: ['The bot is asked about refunds', 'Nobody has given it the rules', 'A language model says what sounds likely', 'Many stores take things back for 90 days, so that sounds likely', 'The customer believes it, because your name stands above it'],
+    lesson: 'A model does not look anything up by itself. Give it the source, let it answer only from there, and let normal code decide about money. And pay the customers what you promised them. What your bot says, you have said.',
+    real: { text: 'In 2022 the chat bot of Air Canada told a man that he could ask for a cheaper fare after his flight. The rules said the opposite. In February 2024 a tribunal in Canada decided that the airline has to pay him the difference, because it is responsible for everything on its website.', source: 'Civil Resolution Tribunal, British Columbia: Moffatt v. Air Canada, 2024 BCCRT 149' },
+  },
 ];
 export const outageById = (id: string): Outage => OUTAGES.find((o) => o.id === id)!;

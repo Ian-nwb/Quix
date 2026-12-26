@@ -41,7 +41,10 @@ The selection was checked against these lists:
 | Good code | names | SOLID, design patterns, refactoring, Git |
 | Architecture | coupling | ports and adapters, sagas |
 | Connecting systems | files, calls, messages | change data capture, reconciliation |
+| Machines that learn | rules or examples | embeddings, language models, RAG, agents |
 | Running it | settings | Kubernetes, SLOs, incidents |
+
+Left out on purpose: computer graphics, the design of user interfaces, and robots. They belong to computer science, but hardly to the work in a backend.
 
 **Languages and frameworks.** The seven languages are the ones that backends are mostly written in. Express, ASP.NET Core and Spring Boot are among the most used backend frameworks in the [Stack Overflow survey of 2024](https://survey.stackoverflow.co/2024/technology). For Python there is FastAPI, because it is made for APIs, although Flask and Django are used more in that survey. Laravel, NestJS, Gin, Fiber, Axum and Actix Web are common choices in their languages, and Elysia is there for Bun.
 
@@ -64,6 +67,8 @@ The selection was checked against these lists:
 - Whitfield Diffie and Martin Hellman, *New Directions in Cryptography*, 1976. The lab uses 5 and 23, real connections use numbers with hundreds of digits or elliptic curves.
 - Agrawal, Kayal and Saxena, *PRIMES is in P*, 2002, for the question whether a number is a prime.
 
+**Machines that learn.** The three labs are tiny models that show one idea each: a net of three cells that finds "exactly one of the two", a map with ten products, and a text of four sentences in which you count which word comes next. The numbers in "When does the alarm ring?" and "It remembers nothing" are made up, the relations are real. Prices for language models change every few months, so take the way of calculating with you, not the price.
+
 **Good code.** *Design Patterns* by Gamma, Helm, Johnson and Vlissides, 1994. *Refactoring* by Martin Fowler. The five rules behind SOLID were collected by Robert C. Martin. [Semantic Versioning](https://semver.org) for the three numbers of a version.
 
 **The outages.** Every board ends with one. The stories are set in a made-up store, but each is modeled on something that happened:
@@ -82,6 +87,7 @@ The selection was checked against these lists:
 | The first Monday | Slack, January 4, 2021 | [Slack Engineering](https://slack.engineering/slacks-outage-on-january-4th-2021/) |
 | Too many friends | Amazon Kinesis, November 25, 2020 | [AWS](https://aws.amazon.com/message/11201/) |
 | The number that only falls | The index of the Vancouver Stock Exchange, January 1982 to November 1983 | The Wall Street Journal, November 8, 1983, and The Toronto Star, November 29, 1983 |
+| The bot that promised too much | Air Canada, chat in 2022, decision in February 2024 | Civil Resolution Tribunal of British Columbia, *Moffatt v. Air Canada*, 2024 BCCRT 149 |
 | Eleven lines | npm and left-pad, March 22, 2016 | [npm](https://blog.npmjs.org/post/141577284765/kik-left-pad-and-npm) |
 | The wrong unit | Mars Climate Orbiter, September 23, 1999 | [Mishap Investigation Board](https://llis.nasa.gov/llis_lib/pdf/1009464main1_0641-mr.pdf) |
 | Five backups, and none of them works | GitLab, January 31, 2017 | [GitLab](https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/) |

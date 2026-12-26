@@ -158,4 +158,11 @@ export const ORDERS: Record<string, OrderTask> = {
     rules: [r('now', 'green', 'There are no tests yet that could pass.'), r('green', 'one', 'If a test fails afterwards, you do not know whether it failed before.'), r('one', 'run', 'There is nothing new to check yet.'), r('run', 'save', 'You would save something that may be broken.'), r('save', 'more', 'If the next step goes wrong, you want to go back to exactly here.'), r('more', 'new', 'Tidying up and building at the same time: if something breaks, nobody knows why.')],
     end: 'Refactoring means that afterwards it does exactly the same as before. Tiny steps feel slow, but you never stand in front of a pile of ruins. And two pull requests: one that only tidies up, one that only adds something. Both are quickly read.',
   },
+  rag: {
+    title: 'An exam with an open book',
+    ask: 'Your assistant has to answer questions about your store, from your own documents. In which order do things happen?',
+    steps: s(['cut', 'Cut the documents into short pieces'], ['embed', 'Turn each piece into a list of numbers'], ['store', 'Store pieces and numbers in the database'], ['ask', 'A question comes in: turn it into numbers, too'], ['find', 'Fetch the five nearest pieces that this person may see'], ['prompt', 'Put the pieces and the question into the prompt'], ['answer', 'The model answers and names its sources']),
+    rules: [r('cut', 'embed', 'A whole handbook as one single place on the map: it is a bit near to everything, and really near to nothing.'), r('embed', 'store', 'There are no numbers yet that you could store.'), r('store', 'ask', 'The question comes, and there is nothing to search in.'), r('ask', 'find', 'Without a place for the question nobody knows what is near.'), r('find', 'prompt', 'Which pieces? You have not looked for any yet.'), r('prompt', 'answer', 'Without the pieces it says what sounds right. That is exactly what you wanted to prevent.')],
+    end: 'The first three steps happen only once, and again when a document changes. The others happen with every question. Rights are checked while fetching, because what is in the prompt can come out again. If the answers are bad, first look at which pieces were found. That is where it nearly always goes wrong.',
+  },
 };

@@ -33,9 +33,10 @@ export const INTERVIEW_BOARD: Board = {
       ask(1, 'design'),
     ], ['Questions, numbers, simple version, narrowest place, failures.', 'There is no right answer, only reasons.', 'Name what you leave out on purpose.']),
     chip('iv-link', 'Round 9: other systems', 'Integration', [ask(3, 'link'), race('hooks')], ['A timeout is not a "no". Say what you do when you do not know what has happened.', 'Everything can come twice, late, or not at all. If you mention that by yourself, you have won.']),
-    chip('iv-ops', 'Round 10: on call', 'It is broken, what now?', [ask(3, 'ops'), outage('poolout')], ['First stop the pain, then look for the cause.', 'Think aloud: what do I suspect, and how do I check it?']),
-    chip('iv-lang', 'Round 11: your tools', 'Your language and your framework', [ask(3, 'lang'), ask(2, 'frame')], ['Know the one big trap of your language, and how to avoid it.', 'Know what your framework does for you, and how you would do it without.']),
-    chip('iv-you', 'Round 12: you', 'Stories from your own work', [
+    chip('iv-ai', 'Round 10: AI', 'Language models in a backend', [ask(3, 'ai')], ['Nobody expects that you can train a model. But they want to know what you do when it is wrong.', 'Say when you would not use one.']),
+    chip('iv-ops', 'Round 11: on call', 'It is broken, what now?', [ask(3, 'ops'), outage('poolout')], ['First stop the pain, then look for the cause.', 'Think aloud: what do I suspect, and how do I check it?']),
+    chip('iv-lang', 'Round 12: your tools', 'Your language and your framework', [ask(3, 'lang'), ask(2, 'frame')], ['Know the one big trap of your language, and how to avoid it.', 'Know what your framework does for you, and how you would do it without.']),
+    chip('iv-you', 'Round 13: you', 'Stories from your own work', [
       say('Prepare five stories', ['"Tell me about a conflict." "About a mistake." "About something you are proud of." Nobody can make that up on the spot. So write down five true stories beforehand. They fit nearly every question.', 'Tell them in four steps, and say **I**, not only we.'], { f: 'layers', items: [['Situation', 'Where, when, who. Two sentences at most.'], ['Task', 'What was your part in it?'], ['Action', 'What did you do? This is the longest part.'], ['Result', 'What came out of it? A number, if you have one. And what did you learn?']] }),
       ask(4, 'you'),
     ], ['Situation, task, action, result.', 'True stories only. They will ask for details.', 'Have three questions of your own ready.']),
@@ -49,7 +50,7 @@ export const INTERVIEW_BOARD: Board = {
       sql('having'),
       ask(2, 'design', 'scale'),
       system('hot'),
-      ask(1, 'link'),
+      ask(1, 'link', 'ai'),
       outage('stats'),
       ask(2, 'lang', 'frame'),
       ask(1, 'you'),
