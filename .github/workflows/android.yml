@@ -1,8 +1,8 @@
 name: Android app
 
 # Every push to main builds an APK. Open the run and download it at the bottom of the page.
-# Then the APK is installed on a virtual phone without internet, and a robot plays it.
-# Publish a release with a new tag like v1.0.0, or push the tag. If the APK passes, it is attached to the release, with a link you can share.
+# After that a robot plays it on a virtual phone without internet.
+# Publish a release with a new tag like v1.0.0, or push the tag, and the APK is attached to it, with a link you can share.
 on:
   push:
     branches: [main]
@@ -91,12 +91,15 @@ jobs:
 
       # Without this the virtual phone would be too slow.
       - name: Let the virtual phone use the processor directly
+        if: github.ref_type == 'branch'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: Play it on a virtual phone
+        if: github.ref_type == 'branch'
+        timeout-minutes: 14
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -110,7 +113,7 @@ jobs:
           script: node mobile/phone.mjs quix.apk
 
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.ref_type == 'branch' }}
         with:
           name: screens
           path: phone

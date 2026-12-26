@@ -160,7 +160,7 @@ export function Rack({ boards, at, onClose, onShow, onPlay, onChoose }: { boards
             <Fragment key={b.id}>
             {choice}
             <div className="item" style={b.id === at ? { boxShadow: '0 0 0 2.5px var(--gold)' } : { background: 'var(--paper-2)' }}>
-              <button className="grow" style={{ textAlign: 'left' }} onClick={() => onShow(b.id)} data-board={b.id}>
+              <button className="grow" style={{ textAlign: 'left' }} onClick={() => onShow(b.id)} data-board={b.id} data-on={on}>
                 <b>{b.title}</b>
                 <br />
                 <span className="small muted">{b.sub}</span>

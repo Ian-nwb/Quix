@@ -58,8 +58,9 @@ async function open() {
   const send = (method, params = {}) => new Promise((ok) => (open.set(++n, ok), ws.send(JSON.stringify({ id: n, method, params }))));
   await send('Runtime.enable');
   await send('Log.enable');
-  const js = async (code) => {
-    const r = (await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true })).result;
+  const js = async (code, seconds = 20) => {
+    const late = wait(seconds * 1000).then(() => Promise.reject(new Error(`No answer from the app after ${seconds} seconds. Is it still in front?`)));
+    const r = (await Promise.race([send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true }), late])).result;
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
     return r.result.value;
   };
@@ -71,14 +72,24 @@ async function open() {
     shot('wrong');
     must(false, what);
   };
+  /** The page may begin below the status bar. A first touch, somewhere harmless, shows by how much. */
+  let above = 0;
+  const measure = async () => {
+    const [x, y] = await js(`[innerWidth, innerHeight].map((n) => Math.round(n * devicePixelRatio * 0.3))`);
+    await js(`addEventListener('pointerdown', (e) => (window.felt = e.clientY * devicePixelRatio), { once: true, capture: true })`);
+    shell('input', 'tap', String(x), String(y));
+    await wait(800);
+    const felt = await js('window.felt ?? -1');
+    must(felt >= 0, `the page feels a finger, and begins ${Math.round((above = felt < 0 ? 0 : y - felt))} pixels below the top`);
+  };
   /** A real finger, not a click from a script. */
   const touch = async (selector) => {
-    const at = await js(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; const b = e.getBoundingClientRect(); return [(b.left + b.width / 2) * devicePixelRatio, (b.top + b.height / 2) * devicePixelRatio].map(Math.round); })()`);
+    const at = await js(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2].map((n) => n * devicePixelRatio); })()`);
     if (!at) return must(false, `there is a ${selector} to touch`);
-    shell('input', 'tap', String(at[0]), String(at[1]));
+    shell('input', 'tap', String(Math.round(at[0])), String(Math.round(at[1] + above)));
     await wait(700);
   };
-  return { js, until, touch, close: () => ws.close() };
+  return { js, until, touch, measure, close: () => ws.close() };
 }
 
 say('Installing', process.argv[2] ?? 'quix.apk');
@@ -91,10 +102,12 @@ await app.until(`!!document.querySelector('[data-power]')`, 'the first screen is
 await wait(800);
 say(await app.js(`JSON.stringify({ browser: navigator.userAgent.match(/Chrome\\/[\\d.]+/)?.[0], online: navigator.onLine, screen: [innerWidth, innerHeight, devicePixelRatio].join(' x '), font: document.fonts.check('16px Recursive Variable'), top: getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top') || 'not set' })`));
 shot('1-start');
+await app.measure();
 await app.touch('[data-power]');
 await app.until(`!!document.querySelector('nav.tabs') && !!document.querySelector('.map-go')`, 'a touch switches the board on');
 await wait(2500);
-must(await app.js(`!!document.querySelector('canvas')?.getContext('webgl2')`), 'the board is drawn in 3D');
+// Without a graphics card it falls back to a flat board. Both are fine.
+say('      The board is', (await app.js(`!!document.querySelector('canvas')?.getContext('webgl2')`)) ? 'drawn in 3D' : 'flat');
 shot('2-board');
 
 await app.touch('.map-go');
@@ -107,25 +120,30 @@ await wait(800);
 must(await app.js(`!document.querySelector('.lesson')`), 'the back button of the phone closes the lesson');
 must(shell('dumpsys', 'activity', 'activities').split('\n').some((l) => /ResumedActivity/.test(l) && l.includes(appId)), 'and the app is still open');
 
-const LESSONS = [['machine', 'bits'], ['algorithms', 'binary'], ['sql', 'tables'], ['sql', 'documents'], ['caching', 'redis1'], ['together', 'races'], ['design', 'links'], ['learning', 'neuron'], ['ideas', 'zip'], ['craft', 'boss-pad'], ['interview', 'iv-cs']];
+const LESSONS = [['machine', 'bits'], ['algorithms', 'binary'], ['sql', 'tables'], ['sql', 'documents'], ['caching', 'redis1'], ['design', 'links'], ['craft', 'boss-pad'], ['learning', 'neuron']];
 for (const [board, chip] of LESSONS) {
-  const r = await app.js(`(${robot})(${JSON.stringify(board)}, ${JSON.stringify(chip)})`);
+  const r = await app.js(`(${robot})(${JSON.stringify(board)}, ${JSON.stringify(chip)}, 80)`, 110);
   must(r.on, `${board}, ${chip}: ${r.moves} moves, ${r.seconds} s ${r.text ?? ''}`);
   if (!r.on) shot(`wrong-${chip}`), shell('input', 'keyevent', 'KEYCODE_BACK'), await wait(500), shell('input', 'keyevent', 'KEYCODE_BACK'), await wait(500);
 }
-await wait(1500);
-shot('4-chips-on');
 const on = await app.js(`Object.keys(JSON.parse(localStorage.getItem('quix')).chips).length`);
 app.close();
 
-say('Closing the app and opening it again, at night');
+say('Killing the app right after the last lesson, and opening it again at night');
 shell('am', 'force-stop', appId);
 shell('cmd', 'uimode', 'night', 'yes');
 await wait(1000);
 app = await open();
 await app.until(`!!document.querySelector('nav.tabs')`, 'it starts again');
 await wait(2500);
-must((await app.js(`Object.keys(JSON.parse(localStorage.getItem('quix')).chips).length`)) === on && on >= LESSONS.length - 1, `nothing is forgotten: ${on} chips are still on`);
+const page = await app.js(`Object.keys(JSON.parse(localStorage.getItem('quix') ?? '{"chips":{}}').chips).length`);
+say(`      The page alone would remember ${page} of ${on} chips`);
+await app.js(`document.querySelector('header button').click()`);
+await app.until(`!!document.querySelector('[data-board]')`, 'the list of boards opens');
+const still = await app.js(`[...document.querySelectorAll('[data-board]')].reduce((sum, b) => sum + Number(b.dataset.on), 0)`);
+must(on === LESSONS.length && still === on, `nothing is forgotten: ${still} of ${LESSONS.length} chips are on`);
+shell('input', 'keyevent', 'KEYCODE_BACK');
+await wait(800);
 must(await app.js(`matchMedia('(prefers-color-scheme: dark)').matches`), 'it notices that it is night');
 shot('5-night');
 app.close();

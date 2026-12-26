@@ -1,9 +1,15 @@
-/** Everything that is remembered. It stays on this phone. */
+/**
+ * Everything that is remembered. It stays on this phone.
+ * The page writes its storage to the disk only once a minute or so. If Android ends the app before that, the last lesson
+ * would be gone. So on a phone there is a second copy in the settings of the app, which is written at once.
+ */
+import { Capacitor } from '@capacitor/core';
+import { Preferences } from '@capacitor/preferences';
 import { useSyncExternalStore } from 'react';
 import type { LangId } from '../lang/print.ts';
 
 export interface Known {
-  /** When it was last practised. */
+  /** When it was last practiced. */
   at: number;
   /** When it should come back. */
   due: number;
@@ -12,6 +18,8 @@ export interface Known {
 }
 export interface Save {
   v: 1;
+  /** Goes up with every change. So the newer one of two copies is known. */
+  n: number;
   chips: Record<string, Known>;
   /** Unfinished lessons: how far they got. */
   open: Record<string, number>;
@@ -26,26 +34,41 @@ export interface Save {
   /** Interview questions: which part of the answer was said, from 0 to 1. */
   asked: Record<string, number>;
 }
-const EMPTY: Save = { v: 1, chips: {}, open: {}, lang: 'plain', theme: 'auto', sound: true, track: null, frame: null, days: [], met: false, counts: {}, asked: {} };
+const EMPTY: Save = { v: 1, n: 0, chips: {}, open: {}, lang: 'plain', theme: 'auto', sound: true, track: null, frame: null, days: [], met: false, counts: {}, asked: {} };
 const KEY = 'quix';
 const DAY = 86_400_000;
 /** Days until something comes back. */
 const PAUSE = [1, 3, 7, 16, 35, 90];
 
-const read = (): Save => {
+const parse = (text: string | null): Save => {
   try {
-    const old = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Save | null;
+    const old = JSON.parse(text ?? 'null') as Save | null;
     return old?.v === 1 ? { ...EMPTY, ...old } : EMPTY;
   } catch {
     return EMPTY;
   }
 };
+const read = (): Save => {
+  try {
+    return parse(localStorage.getItem(KEY));
+  } catch {
+    return EMPTY;
+  }
+};
+const phone = Capacitor.isNativePlatform();
 let save = read();
+/** Has to run before the first screen. Takes the second copy if it is newer. */
+export async function wakeUp(): Promise<void> {
+  if (!phone) return;
+  const copy = parse((await Preferences.get({ key: KEY })).value);
+  if (copy.n > save.n) save = copy;
+}
 const ears = new Set<() => void>();
 
 export const getSave = (): Save => save;
 export function change(f: (s: Save) => Partial<Save>): void {
-  save = { ...save, ...f(save) };
+  save = { ...save, ...f(save), n: save.n + 1 };
+  if (phone) void Preferences.set({ key: KEY, value: JSON.stringify(save) });
   try {
     localStorage.setItem(KEY, JSON.stringify(save));
   } catch {
@@ -82,7 +105,7 @@ export function learned(id: string, clean: boolean): void {
   });
 }
 export const count = (what: string): void => change((s) => ({ counts: { ...s.counts, [what]: (s.counts[what] ?? 0) + 1 }, days: touch(s) }));
-/** From 1, just practised, down to 0, time to come back. */
+/** From 1, just practiced, down to 0, time to come back. */
 export const charge = (k: Known, now = Date.now()): number => Math.max(0, Math.min(1, (k.due - now) / (k.due - k.at)));
 export const isDue = (k: Known, now = Date.now()): boolean => k.due <= now;
 
